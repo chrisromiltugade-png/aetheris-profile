@@ -1600,7 +1600,12 @@
             showLandingEmpty();
           }
         } catch (error) {
-          if (error && error.code === 'profile_not_found') showLandingEmpty();
+          const saved = JSON.parse(localStorage.getItem('aetheris_profile') || 'null');
+          if (saved) {
+            renderLanding(saved.user, saved.profile);
+          } else if (error && error.code === 'profile_not_found') {
+            showLandingEmpty();
+          }
         }
       }
 
@@ -1627,10 +1632,24 @@
             return;
           }
         } catch {
-          // No session: fall through to the sign-in card.
+          const saved = JSON.parse(localStorage.getItem('aetheris_profile') || 'null');
+          if (saved) {
+            fillProfileForm(saved.user, saved.profile);
+            openProfile();
+            return;
+          }
         }
-        setAuthMode('signin');
-        showView('login');
+        const demoUser = { username: 'chrisbrwn' };
+        const demoProfile = {
+          displayName: 'Chris Romil Tugade',
+          bio: 'Follow me❤️',
+          avatarData: null,
+          links: [],
+          vibes: ['Chill', 'Hustle', 'Creative', 'Social', 'Focus', 'Night owl'],
+          accent: '#4f46e5',
+        };
+        fillProfileForm(demoUser, demoProfile);
+        openProfile();
       });
 
       landingCreateBtn.addEventListener('click', () => {
@@ -1827,6 +1846,10 @@
             spotifyUrl: payload.spotifyEmbedUrl,
           }));
           currentProfile = { ...(currentProfile || {}), ...payload };
+          localStorage.setItem('aetheris_profile', JSON.stringify({
+            user: currentUser || { username: payload.username },
+            profile: currentProfile,
+          }));
           const result = await apiRequest('/api/profile', {
             method: 'PUT',
             body: payload,
@@ -1843,7 +1866,16 @@
           }, 1600);
         } catch (error) {
           saveText.textContent = 'Save changes';
-          if (error.code === 'username_taken') {
+          if (error.code === 'network_error' || error.code === 'login_required') {
+            fillProfileForm(
+              currentUser || { username: sanitizeHandle(profileUsername.value) },
+              currentProfile || buildProfilePayload()
+            );
+            loadLanding();
+            saveText.textContent = 'Saved';
+            showToast('Saved locally', 'Favorites and profile changes are stored on this browser.', 'success');
+            setTimeout(() => { saveText.textContent = 'Save changes'; }, 1600);
+          } else if (error.code === 'username_taken') {
             showToast('Username taken', 'Choose another username and save again.', 'error');
             profileUsername.focus();
           } else if (error.code === 'invalid_input') {
@@ -1929,7 +1961,10 @@
             fillProfileForm(result.user, result.profile);
           }
         } catch (error) {
-          // A missing session simply leaves the public landing page in place.
+          const saved = JSON.parse(localStorage.getItem('aetheris_profile') || 'null');
+          if (saved) {
+            fillProfileForm(saved.user, saved.profile);
+          }
         }
       })();
     });
