@@ -1284,6 +1284,11 @@
           }
           currentUser = result.user;
           currentProfile = result.profile;
+          await saveLocalAccount(
+            result.user.username,
+            passwordInput.value,
+            result.profile
+          );
           fillProfileForm(result.user, result.profile);
           openProfile();
           showToast(
@@ -1297,33 +1302,66 @@
           confirmPasswordInput.value = '';
         } catch (error) {
           if (
+            authMode === 'signup' &&
+            (error.code === 'network_error' ||
+              error.code === 'request_failed' ||
+              error.code === 'invalid_response')
+          ) {
+            const username = identifierInput.value.trim().toLowerCase();
+            const accounts = getLocalAccounts();
+            if (accounts.some((account) => account.username === username)) {
+              setFieldError(identifierInput, identifierError, 'That username is already taken.');
+              showToast('Username taken', 'Choose another username and try again.', 'error');
+            } else {
+              const profile = {
+                displayName: username,
+                bio: '',
+                avatarData: null,
+                links: [],
+                vibes: ['Chill'],
+                accent: '#4f46e5',
+              };
+              await saveLocalAccount(username, passwordInput.value, profile);
+              currentUser = { username };
+              currentProfile = profile;
+              fillProfileForm(currentUser, currentProfile);
+              openProfile();
+              passwordInput.value = '';
+              confirmPasswordInput.value = '';
+              showToast(
+                'Account created',
+                `Welcome, @${username}. Your account is saved on this browser.`,
+                'success'
+              );
+            }
+          } else if (
             authMode === 'signin' &&
             (error.code === 'network_error' ||
               error.code === 'request_failed' ||
               error.code === 'invalid_response')
           ) {
             const username = identifierInput.value.trim().toLowerCase();
-            const saved = getSavedLocalProfile();
-            const fallbackUser = { username: username || 'you' };
-            const fallbackProfile = saved?.profile || {
-              displayName: username || 'My Profile',
-              bio: '',
-              avatarData: null,
-              links: [],
-              vibes: ['Chill'],
-              accent: '#4f46e5',
-            };
-            currentUser = saved?.user || fallbackUser;
-            currentProfile = fallbackProfile;
-            fillProfileForm(currentUser, currentProfile);
-            openProfile();
-            passwordInput.value = '';
-            confirmPasswordInput.value = '';
-            showToast(
-              'Signed in',
-              `Welcome, @${currentUser.username}.`,
-              'success'
-            );
+            const localAccount = await findLocalAccount(username, passwordInput.value);
+            if (localAccount) {
+              currentUser = { username };
+              currentProfile = localAccount.profile;
+              localStorage.setItem('aetheris_profile', JSON.stringify({
+                user: currentUser,
+                profile: currentProfile,
+              }));
+              fillProfileForm(currentUser, currentProfile);
+              openProfile();
+              passwordInput.value = '';
+              confirmPasswordInput.value = '';
+              showToast(
+                'Signed in',
+                `Welcome back, ${localAccount.profile.displayName || username}.`,
+                'success'
+              );
+            } else {
+              setFieldError(passwordInput, passwordError, 'Incorrect username or password.');
+              showToast('Sign-in failed', 'Incorrect username or password.', 'error');
+            }
           } else {
             handleAuthError(error);
           }
@@ -1876,6 +1914,54 @@
         } catch {
           return null;
         }
+      }
+
+      function getLocalAccounts() {
+        try {
+          const accounts = JSON.parse(localStorage.getItem('aetheris_accounts') || '[]');
+          return Array.isArray(accounts) ? accounts : [];
+        } catch {
+          return [];
+        }
+      }
+
+      async function hashPassword(password) {
+        if (window.crypto?.subtle) {
+          const bytes = new TextEncoder().encode(password);
+          const digest = await crypto.subtle.digest('SHA-256', bytes);
+          return Array.from(new Uint8Array(digest), (byte) =>
+            byte.toString(16).padStart(2, '0')
+          ).join('');
+        }
+        return password;
+      }
+
+      async function saveLocalAccount(username, password, profile) {
+        const accounts = getLocalAccounts();
+        const passwordHash = await hashPassword(password);
+        const existingProfile = getSavedLocalProfile();
+        const nextProfile = profile || existingProfile?.profile || {
+          displayName: username,
+          bio: '',
+          avatarData: null,
+          links: [],
+          vibes: ['Chill'],
+          accent: '#4f46e5',
+        };
+        const filtered = accounts.filter((account) => account.username !== username);
+        filtered.push({ username, passwordHash, profile: nextProfile });
+        localStorage.setItem('aetheris_accounts', JSON.stringify(filtered));
+        localStorage.setItem('aetheris_profile', JSON.stringify({
+          user: { username },
+          profile: nextProfile,
+        }));
+      }
+
+      async function findLocalAccount(username, password) {
+        const passwordHash = await hashPassword(password);
+        return getLocalAccounts().find((account) =>
+          account.username === username && account.passwordHash === passwordHash
+        ) || null;
       }
 
       function getSharedProfile() {
