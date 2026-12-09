@@ -446,6 +446,7 @@
           <div id="landing-vibes" class="mt-4 flex flex-wrap justify-center gap-2"></div>
 
           <div id="landing-links" class="mt-6 space-y-2.5 text-left"></div>
+          <div id="landing-favorites" class="mt-5 space-y-4 text-left"></div>
 
           <div class="mt-7 border-t border-slate-400/20 dark:border-white/10 pt-5">
             <button id="landing-edit-btn" type="button" class="seg-ghost w-full py-3 text-sm font-semibold cursor-pointer">
@@ -802,6 +803,25 @@
             <div class="mt-4 flex items-center gap-2">
               <input id="share-link" type="text" readonly value="aetheris.com/@alex_dev" class="pf-input flex-1" />
               <button id="copy-link-btn" type="button" class="seg-ghost px-3.5 py-2.5 text-xs font-semibold cursor-pointer">Copy</button>
+            </div>
+            <div class="mt-5 border-t border-white/50 dark:border-white/10 pt-5">
+              <h3 class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 16l4.5-4.5 3.5 3.5 2.5-2.5 7.5 7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Favorite Photos
+              </h3>
+              <input id="favorite-photos-input" type="file" accept="image/*" multiple class="mt-3 block w-full text-xs text-slate-500 file:mr-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white" />
+              <div id="favorite-photos-preview" class="mt-3 grid grid-cols-3 gap-2"></div>
+            </div>
+            <div class="mt-5 border-t border-white/50 dark:border-white/10 pt-5">
+              <label for="spotify-embed-url" class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <svg class="w-4 h-4 text-[#1DB954]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 1.2A10.8 10.8 0 1 0 12 22.8 10.8 10.8 0 0 0 12 1.2Zm4.95 15.57a.68.68 0 0 1-.93.22c-2.55-1.56-5.76-1.91-9.54-1.05a.68.68 0 1 1-.31-1.33c4.14-.94 7.69-.54 10.56 1.22.32.2.42.61.22.94Zm1.33-2.96a.85.85 0 0 1-1.17.28c-2.92-1.79-7.37-2.31-10.82-1.26a.85.85 0 1 1-.49-1.62c3.94-1.19 8.82-.61 12.2 1.44.4.24.53.76.28 1.16Zm.11-3.08c-3.5-2.08-9.28-2.27-12.62-1.26a1.02 1.02 0 1 1-.59-1.95c3.83-1.16 10.2-.93 14.25 1.47a1.02 1.02 0 0 1-1.04 1.74Z"/>
+                </svg>
+                Favorite Song
+              </label>
+              <input id="spotify-embed-url" type="url" placeholder="https://open.spotify.com/embed/track/..." class="pf-input mt-3" />
             </div>
           </div>
         </section>
@@ -1251,6 +1271,7 @@
       const landingAvatarPhoto = document.getElementById('landing-avatar-photo');
       const landingVibes = document.getElementById('landing-vibes');
       const landingLinks = document.getElementById('landing-links');
+      const landingFavorites = document.getElementById('landing-favorites');
       const landingEditBtn = document.getElementById('landing-edit-btn');
       const landingCreateBtn = document.getElementById('landing-create-btn');
 
@@ -1272,6 +1293,10 @@
       const avatarFallback = document.getElementById('avatar-fallback');
       const avatarPhoto = document.getElementById('avatar-photo');
       const photoInput = document.getElementById('photo-input');
+      const favoritePhotosInput = document.getElementById('favorite-photos-input');
+      const favoritePhotosPreview = document.getElementById('favorite-photos-preview');
+      const spotifyEmbedUrl = document.getElementById('spotify-embed-url');
+      let favoritePhotos = [];
       const changePhotoBtn = document.getElementById('change-photo-btn');
       const saveProfileBtn = document.getElementById('save-profile-btn');
       const saveText = document.getElementById('save-text');
@@ -1424,6 +1449,13 @@
         renderAvatar(profile.avatarData);
         renderLinks(profile.links);
         renderVibes(profile.vibes);
+        let favorites = null;
+        try {
+          favorites = JSON.parse(localStorage.getItem('aetheris_favorites') || 'null');
+        } catch {}
+        favoritePhotos = Array.isArray(favorites?.photos) ? favorites.photos : [];
+        spotifyEmbedUrl.value = favorites?.spotifyUrl || '';
+        renderFavoritePhotos();
         applyAccent(profile.accent);
         updateShareLink();
         updateAvatarFallback();
@@ -1503,6 +1535,51 @@
           landingLinks.appendChild(item);
         });
         landingLinks.classList.toggle('hidden', landingLinks.childElementCount === 0);
+
+        let favorites = null;
+        try {
+          favorites = JSON.parse(localStorage.getItem('aetheris_favorites') || 'null');
+        } catch {}
+        landingFavorites.innerHTML = '';
+
+        if (Array.isArray(favorites?.photos) && favorites.photos.length) {
+          const photosSection = document.createElement('section');
+          photosSection.innerHTML = `
+            <h3 class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <svg class="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 16l4.5-4.5 3.5 3.5 2.5-2.5 7.5 7"/></svg>
+              Favorite Photos
+            </h3>
+          `;
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-3 gap-2';
+          favorites.photos.slice(0, 9).forEach((source) => {
+            const image = document.createElement('img');
+            image.src = source;
+            image.alt = 'Favorite photo';
+            image.className = 'w-full aspect-square object-cover rounded-xl';
+            grid.appendChild(image);
+          });
+          photosSection.appendChild(grid);
+          landingFavorites.appendChild(photosSection);
+        }
+
+        if (favorites?.spotifyUrl) {
+          const spotifySection = document.createElement('section');
+          spotifySection.innerHTML = `
+            <h3 class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1DB954]">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.2A10.8 10.8 0 1 0 12 22.8 10.8 10.8 0 0 0 12 1.2Zm4.95 15.57a.68.68 0 0 1-.93.22c-2.55-1.56-5.76-1.91-9.54-1.05a.68.68 0 1 1-.31-1.33c4.14-.94 7.69-.54 10.56 1.22.32.2.42.61.22.94Zm1.33-2.96a.85.85 0 0 1-1.17.28c-2.92-1.79-7.37-2.31-10.82-1.26a.85.85 0 1 1-.49-1.62c3.94-1.19 8.82-.61 12.2 1.44.4.24.53.76.28 1.16Zm.11-3.08c-3.5-2.08-9.28-2.27-12.62-1.26a1.02 1.02 0 1 1-.59-1.95c3.83-1.16 10.2-.93 14.25 1.47a1.02 1.02 0 0 1-1.04 1.74Z"/></svg>
+              Favorite Song
+            </h3>
+          `;
+          const frame = document.createElement('iframe');
+          frame.src = favorites.spotifyUrl;
+          frame.className = 'w-full h-40 rounded-xl';
+          frame.setAttribute('allow', 'encrypted-media');
+          frame.setAttribute('loading', 'lazy');
+          spotifySection.appendChild(frame);
+          landingFavorites.appendChild(spotifySection);
+        }
+        landingFavorites.classList.toggle('hidden', landingFavorites.childElementCount === 0);
 
         applyAccent(profile.accent);
         landingContent.classList.remove('hidden');
@@ -1656,6 +1733,31 @@
         }
       });
 
+      function renderFavoritePhotos() {
+        favoritePhotosPreview.innerHTML = '';
+        favoritePhotos.slice(0, 9).forEach((source) => {
+          const image = document.createElement('img');
+          image.src = source;
+          image.alt = 'Favorite photo';
+          image.className = 'w-full aspect-square object-cover rounded-xl border border-white/50 dark:border-white/10';
+          favoritePhotosPreview.appendChild(image);
+        });
+      }
+
+      favoritePhotosInput.addEventListener('change', async () => {
+        const files = Array.from(favoritePhotosInput.files || []).slice(0, 9);
+        if (!files.length) return;
+        try {
+          favoritePhotos = await Promise.all(files.map((file) => resizeImage(file)));
+          renderFavoritePhotos();
+          showToast('Favorite photos ready', 'Save changes to store them on this profile.', 'success');
+        } catch {
+          showToast('Could not read photos', 'Choose JPG or PNG images and try again.', 'error');
+        } finally {
+          favoritePhotosInput.value = '';
+        }
+      });
+
       profileName.addEventListener('input', () => {
         profileName.dataset.touched = 'true';
         updateAvatarFallback();
@@ -1690,6 +1792,8 @@
           links,
           vibes,
           accent: selectedAccent,
+          favoritePhotos,
+          spotifyEmbedUrl: spotifyEmbedUrl.value.trim(),
         };
       }
 
@@ -1717,9 +1821,15 @@
         saveText.textContent = 'Saving...';
 
         try {
+          const payload = buildProfilePayload();
+          localStorage.setItem('aetheris_favorites', JSON.stringify({
+            photos: payload.favoritePhotos,
+            spotifyUrl: payload.spotifyEmbedUrl,
+          }));
+          currentProfile = { ...(currentProfile || {}), ...payload };
           const result = await apiRequest('/api/profile', {
             method: 'PUT',
-            body: buildProfilePayload(),
+            body: payload,
           });
           if (!result || !result.user || !result.profile) {
             throw Object.assign(new Error('invalid_response'), { code: 'invalid_response' });
