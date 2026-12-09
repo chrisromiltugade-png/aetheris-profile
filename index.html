@@ -1976,9 +1976,14 @@
         currentUser = null;
         currentProfile = null;
         backToLoginBtn.disabled = false;
-        showView('landing');
-        loadLanding();
-        showToast('Signed out', 'Your public card stays saved and visible.', 'info');
+        setAuthMode('signin');
+        identifierInput.value = '';
+        passwordInput.value = '';
+        setFieldError(identifierInput, identifierError, '');
+        setFieldError(passwordInput, passwordError, '');
+        showView('login');
+        identifierInput.focus();
+        showToast('Signed out', 'Please sign in to edit your profile.', 'info');
       });
 
       profileTabs.forEach((tab) => {
