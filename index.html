@@ -225,6 +225,30 @@
       height: 100%;
     }
 
+    .social-icon-link {
+      display: inline-flex;
+      width: 2.85rem;
+      height: 2.85rem;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--site-border);
+      border-radius: 9999px;
+      color: color-mix(in srgb, var(--site-accent) 75%, var(--site-fg));
+      background-color: color-mix(in srgb, var(--site-surface) 65%, transparent);
+      transition: transform calc(200ms * var(--site-motion)), background-color calc(200ms * var(--site-motion)), border-color calc(200ms * var(--site-motion));
+    }
+
+    .social-icon-link:hover {
+      transform: translateY(-2px);
+      border-color: var(--site-accent);
+      background-color: color-mix(in srgb, var(--site-accent) 15%, var(--site-surface));
+    }
+
+    .social-icon-link svg {
+      width: 1.35rem;
+      height: 1.35rem;
+    }
+
     /* ---- Edit profile view ---- */
     #profile-card {
       background-color: var(--site-surface);
@@ -472,7 +496,7 @@
 
           <div id="landing-vibes" class="mt-4 flex flex-wrap justify-center gap-2"></div>
 
-          <div id="landing-links" class="mt-6 space-y-2.5 text-left"></div>
+          <div id="landing-links" class="mt-6 flex justify-center gap-3"></div>
           <div id="landing-favorites" class="mt-5 space-y-4 text-left"></div>
 
           <div class="mt-7 border-t border-slate-400/20 dark:border-white/10 pt-5">
@@ -1588,31 +1612,27 @@
         });
 
         landingLinks.innerHTML = '';
+        const visibleSocialPlatforms = new Set(['Facebook', 'TikTok', 'Instagram']);
+        const renderedPlatforms = new Set();
         (Array.isArray(profile.links) ? profile.links : []).forEach((link) => {
           if (!link || typeof link.url !== 'string' || !link.url.trim()) return;
           const url = link.url.trim();
           const isHttp = /^https?:\/\//i.test(url);
-          const item = document.createElement(isHttp ? 'a' : 'span');
-          item.className = 'landing-link';
           const platform = presetLabelFor(link);
+          if (!isHttp || !visibleSocialPlatforms.has(platform) || renderedPlatforms.has(platform)) return;
+          const item = document.createElement('a');
+          item.className = 'social-icon-link';
+          item.href = url;
+          item.target = '_blank';
+          item.rel = 'noopener noreferrer';
+          item.setAttribute('aria-label', `Open ${platform} profile`);
+          item.title = platform;
           const icon = document.createElement('span');
           icon.className = 'landing-link-icon';
-          icon.innerHTML = LINK_ICONS[platform] || LINK_ICONS.Website;
-          const text = document.createElement('span');
-          text.textContent = platform || link.label || 'Link';
-          const left = document.createElement('span');
-          left.className = 'flex items-center gap-2 min-w-0';
-          left.append(icon, text);
-          const value = document.createElement('span');
-          value.className = 'landing-link-url';
-          value.textContent = isHttp ? url.replace(/^https?:\/\//i, '').replace(/\/$/, '') : url;
-          item.append(left, value);
-          if (isHttp) {
-            item.href = url;
-            item.target = '_blank';
-            item.rel = 'noopener noreferrer';
-          }
+          icon.innerHTML = LINK_ICONS[platform];
+          item.appendChild(icon);
           landingLinks.appendChild(item);
+          renderedPlatforms.add(platform);
         });
         landingLinks.classList.toggle('hidden', landingLinks.childElementCount === 0);
 
