@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
@@ -225,6 +225,30 @@
       height: 100%;
     }
 
+    .social-icon-link {
+      display: inline-flex;
+      width: 2.85rem;
+      height: 2.85rem;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--site-border);
+      border-radius: 9999px;
+      color: color-mix(in srgb, var(--site-accent) 75%, var(--site-fg));
+      background-color: color-mix(in srgb, var(--site-surface) 65%, transparent);
+      transition: transform calc(200ms * var(--site-motion)), background-color calc(200ms * var(--site-motion)), border-color calc(200ms * var(--site-motion));
+    }
+
+    .social-icon-link:hover {
+      transform: translateY(-2px);
+      border-color: var(--site-accent);
+      background-color: color-mix(in srgb, var(--site-accent) 15%, var(--site-surface));
+    }
+
+    .social-icon-link svg {
+      width: 1.35rem;
+      height: 1.35rem;
+    }
+
     /* ---- Edit profile view ---- */
     #profile-card {
       background-color: var(--site-surface);
@@ -346,20 +370,47 @@
       background-color: color-mix(in srgb, var(--site-surface) 85%, transparent);
     }
 
-    .accent-dot {
-      width: 1.85rem;
-      height: 1.85rem;
-      border-radius: 9999px;
-      border: 2px solid transparent;
-      cursor: pointer;
-      transition:
-        transform calc(200ms * var(--site-motion)),
-        box-shadow calc(200ms * var(--site-motion));
+    .theme-options {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.5rem;
     }
 
-    .accent-dot[aria-pressed="true"] {
-      transform: scale(1.12);
-      box-shadow: 0 0 0 2px var(--site-bg), 0 0 0 4px var(--site-fg);
+    .theme-option {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.65rem 0.25rem;
+      border: 1px solid var(--site-border);
+      border-radius: 0.9rem;
+      background: color-mix(in srgb, var(--theme-color) 12%, var(--site-surface));
+      color: var(--theme-color);
+      cursor: pointer;
+      transition: transform calc(200ms * var(--site-motion)), box-shadow calc(200ms * var(--site-motion)), background-color calc(200ms * var(--site-motion));
+    }
+
+    .theme-option svg {
+      width: 1.4rem;
+      height: 1.4rem;
+    }
+
+    .theme-option span {
+      color: var(--site-fg);
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
+
+    .theme-option:hover {
+      transform: translateY(-2px);
+    }
+
+    .theme-option[aria-pressed="true"] {
+      border-color: var(--theme-color);
+      background: color-mix(in srgb, var(--theme-color) 22%, var(--site-surface));
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-color) 25%, transparent);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -439,13 +490,15 @@
             <div id="landing-avatar-fallback" class="w-24 h-24 rounded-full flex items-center justify-center text-2xl font-bold text-white bg-gradient-to-tr from-indigo-500 to-fuchsia-500 shadow-lg shadow-indigo-950/30">AE</div>
             <img id="landing-avatar-photo" alt="" class="hidden w-24 h-24 rounded-full object-cover shadow-lg shadow-indigo-950/30" />
           </div>
-          <h1 id="landing-name" class="mt-4 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Aetheris</h1>
-          <p id="landing-username" class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">@yourname</p>
-          <p id="landing-bio" class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300/85"></p>
+          <h1 id="landing-name" class="mt-4 text-center text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Aetheris</h1>
+          <p id="landing-username" class="mt-1 text-center text-sm font-medium text-slate-500 dark:text-slate-400">@yourname</p>
+          <p id="landing-bio" class="mt-3 text-center text-sm leading-relaxed text-slate-600 dark:text-slate-300/85"></p>
 
           <div id="landing-vibes" class="mt-4 flex flex-wrap justify-center gap-2"></div>
+          <div id="landing-game-links" class="mt-4 flex flex-wrap justify-center gap-2"></div>
 
-          <div id="landing-links" class="mt-6 space-y-2.5 text-left"></div>
+          <div id="landing-links" class="mt-6 flex justify-center gap-3"></div>
+          <div id="landing-favorites" class="mt-5 space-y-4 text-left"></div>
 
           <div class="mt-7 border-t border-slate-400/20 dark:border-white/10 pt-5">
             <button id="landing-edit-btn" type="button" class="seg-ghost w-full py-3 text-sm font-semibold cursor-pointer">
@@ -782,7 +835,7 @@
         <section id="panel-vibes" data-panel="vibes" role="tabpanel" class="hidden mt-4">
           <div class="rounded-3xl border border-white/60 dark:border-white/10 bg-white/45 dark:bg-white/[0.04] p-4 sm:p-5">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Vibes</h2>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Pick the energy your card should carry.</p>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Pick your card’s energy and add your gaming profiles.</p>
             <div class="mt-4 flex flex-wrap gap-2">
               <button type="button" class="vibe-chip" aria-pressed="true">Chill</button>
               <button type="button" class="vibe-chip" aria-pressed="false">Hustle</button>
@@ -790,6 +843,21 @@
               <button type="button" class="vibe-chip" aria-pressed="false">Social</button>
               <button type="button" class="vibe-chip" aria-pressed="false">Focus</button>
               <button type="button" class="vibe-chip" aria-pressed="false">Night owl</button>
+            </div>
+            <div class="mt-5 border-t border-white/50 dark:border-white/10 pt-5">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Gaming profile links</h3>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Add your profile links to show game buttons on your card.</p>
+              <div class="mt-4 space-y-3">
+                <label for="game-link-roblox" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Roblox profile
+                  <input id="game-link-roblox" type="url" placeholder="https://www.roblox.com/users/..." class="pf-input mt-1.5" />
+                </label>
+                <label for="game-link-cod" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Call of Duty profile
+                  <input id="game-link-cod" type="url" placeholder="Paste your Call of Duty profile URL" class="pf-input mt-1.5" />
+                </label>
+                <label for="game-link-ml" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Mobile Legends profile
+                  <input id="game-link-ml" type="url" placeholder="Paste your Mobile Legends profile URL" class="pf-input mt-1.5" />
+                </label>
+              </div>
             </div>
           </div>
         </section>
@@ -803,6 +871,34 @@
               <input id="share-link" type="text" readonly value="aetheris.com/@alex_dev" class="pf-input flex-1" />
               <button id="copy-link-btn" type="button" class="seg-ghost px-3.5 py-2.5 text-xs font-semibold cursor-pointer">Copy</button>
             </div>
+            <div class="mt-5 border-t border-white/50 dark:border-white/10 pt-5 text-center">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Read-only profile QR</h3>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Scan to open your profile without edit controls.</p>
+              <div id="profile-qrcode" role="img" aria-label="QR code for the read-only profile" class="mx-auto mt-4 flex min-h-48 w-48 items-center justify-center rounded-xl bg-white p-3"></div>
+              <p id="profile-qr-status" class="mt-2 text-xs text-slate-500 dark:text-slate-400" role="status"></p>
+              <a id="profile-qr-url" class="mt-2 block break-all text-xs text-indigo-600 underline dark:text-indigo-300" target="_blank" rel="noopener noreferrer"></a>
+              <button id="download-profile-qr" type="button" class="seg-ghost mt-3 px-3.5 py-2 text-xs font-semibold cursor-pointer">Download QR</button>
+            </div>
+            <div class="mt-5 border-t border-white/50 dark:border-white/10 pt-5">
+              <h3 class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 16l4.5-4.5 3.5 3.5 2.5-2.5 7.5 7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Favorite Photos
+              </h3>
+              <input id="favorite-photos-input" type="file" accept="image/*" multiple class="mt-3 block w-full text-xs text-slate-500 file:mr-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white" />
+              <div id="favorite-photos-preview" class="mt-3 grid grid-cols-3 gap-2"></div>
+            </div>
+            <div class="mt-5 border-t border-white/50 dark:border-white/10 pt-5">
+              <label for="spotify-embed-url" class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <svg class="w-4 h-4 text-[#1DB954]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 1.2A10.8 10.8 0 1 0 12 22.8 10.8 10.8 0 0 0 12 1.2Zm4.95 15.57a.68.68 0 0 1-.93.22c-2.55-1.56-5.76-1.91-9.54-1.05a.68.68 0 1 1-.31-1.33c4.14-.94 7.69-.54 10.56 1.22.32.2.42.61.22.94Zm1.33-2.96a.85.85 0 0 1-1.17.28c-2.92-1.79-7.37-2.31-10.82-1.26a.85.85 0 1 1-.49-1.62c3.94-1.19 8.82-.61 12.2 1.44.4.24.53.76.28 1.16Zm.11-3.08c-3.5-2.08-9.28-2.27-12.62-1.26a1.02 1.02 0 1 1-.59-1.95c3.83-1.16 10.2-.93 14.25 1.47a1.02 1.02 0 0 1-1.04 1.74Z"/>
+                </svg>
+                Favorite Song
+              </label>
+              <input id="spotify-embed-url" type="url" placeholder="Paste a Spotify song link" class="pf-input mt-3" />
+              <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">The Spotify player shows the song title and artist.</p>
+            </div>
           </div>
         </section>
 
@@ -810,13 +906,28 @@
         <section id="panel-style" data-panel="style" role="tabpanel" class="hidden mt-4">
           <div class="rounded-3xl border border-white/60 dark:border-white/10 bg-white/45 dark:bg-white/[0.04] p-4 sm:p-5">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Style</h2>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Choose the accent color for your card and this page.</p>
-            <div class="mt-4 flex items-center gap-3">
-              <button type="button" class="accent-dot" data-accent="#4f46e5" aria-label="Indigo" aria-pressed="true" style="background-color:#4f46e5"></button>
-              <button type="button" class="accent-dot" data-accent="#e11d48" aria-label="Rose" aria-pressed="false" style="background-color:#e11d48"></button>
-              <button type="button" class="accent-dot" data-accent="#059669" aria-label="Emerald" aria-pressed="false" style="background-color:#059669"></button>
-              <button type="button" class="accent-dot" data-accent="#d97706" aria-label="Amber" aria-pressed="false" style="background-color:#d97706"></button>
-              <button type="button" class="accent-dot" data-accent="#0891b2" aria-label="Cyan" aria-pressed="false" style="background-color:#0891b2"></button>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Choose a theme icon to change your profile accent.</p>
+            <div class="theme-options mt-4" role="group" aria-label="Profile themes">
+              <button type="button" class="theme-option" data-accent="#4f46e5" aria-label="Dream theme" aria-pressed="true" style="--theme-color:#4f46e5">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 12 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Dream</span>
+              </button>
+              <button type="button" class="theme-option" data-accent="#e11d48" aria-label="Rose theme" aria-pressed="false" style="--theme-color:#e11d48">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Rose</span>
+              </button>
+              <button type="button" class="theme-option" data-accent="#059669" aria-label="Forest theme" aria-pressed="false" style="--theme-color:#059669">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21v-8m0 4c-4.5 0-7-2.5-7-6 4.5 0 7 2 7 6Zm0-3c0-5 2.5-8 7-8 0 4.5-2.5 8-7 8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Forest</span>
+              </button>
+              <button type="button" class="theme-option" data-accent="#d97706" aria-label="Sunset theme" aria-pressed="false" style="--theme-color:#d97706">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 17h18M5 17a7 7 0 0 1 14 0M12 3v2m-7 1 1.5 1.5M19 6l-1.5 1.5M2 12h2m16 0h2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Sunset</span>
+              </button>
+              <button type="button" class="theme-option" data-accent="#0891b2" aria-label="Ocean theme" aria-pressed="false" style="--theme-color:#0891b2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8c2.2 0 2.2-2 4.4-2s2.2 2 4.4 2 2.2-2 4.4-2 2.2 2 4.4 2M3 13c2.2 0 2.2-2 4.4-2s2.2 2 4.4 2 2.2-2 4.4-2 2.2 2 4.4 2m-17.6 5c2.2 0 2.2-2 4.4-2s2.2 2 4.4 2 2.2-2 4.4-2 2.2 2 4.4 2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Ocean</span>
+              </button>
             </div>
           </div>
         </section>
@@ -859,6 +970,7 @@
   </template>
 
   <!-- Interactive JavaScript Logic -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       // DOM References
@@ -1250,9 +1362,19 @@
       const landingAvatarFallback = document.getElementById('landing-avatar-fallback');
       const landingAvatarPhoto = document.getElementById('landing-avatar-photo');
       const landingVibes = document.getElementById('landing-vibes');
+      const landingGameLinks = document.getElementById('landing-game-links');
       const landingLinks = document.getElementById('landing-links');
+      const landingFavorites = document.getElementById('landing-favorites');
       const landingEditBtn = document.getElementById('landing-edit-btn');
       const landingCreateBtn = document.getElementById('landing-create-btn');
+      const readOnlyPublicMode = new URLSearchParams(window.location.search).get('view') === 'public';
+      if (readOnlyPublicMode) {
+        landingEditBtn.classList.add('hidden');
+        landingCreateBtn.classList.add('hidden');
+        landingContent.querySelector('p.text-center')?.replaceChildren('Public profile - view only.');
+        landingEmpty.querySelector('h1').textContent = 'Profile not available';
+        landingEmpty.querySelector('p').textContent = 'This browser does not have a saved profile to display.';
+      }
 
       const profileTabs = Array.from(document.querySelectorAll('.profile-tab'));
       const profilePanels = Array.from(document.querySelectorAll('[data-panel]'));
@@ -1260,23 +1382,99 @@
       const tabHints = {
         basics: 'Your name, photo and bio — saved to your Aetheris account.',
         links: 'Add the places people can find you online.',
-        vibes: 'Pick the energy you want your card to carry.',
+        vibes: 'Pick your energy and add Roblox, Call of Duty, or Mobile Legends profile links.',
         share: 'Send your profile link — it opens without an app install.',
-        style: 'Choose the accent color for your card and this page.',
+        style: 'Choose a theme icon and accent for your profile card.',
         vip: 'Unlock premium card finishes and deeper analytics.',
       };
 
       const profileUsername = document.getElementById('profile-username');
       const profileName = document.getElementById('profile-name');
       const profileBio = document.getElementById('profile-bio');
+      const gameLinkInputs = {
+        roblox: document.getElementById('game-link-roblox'),
+        cod: document.getElementById('game-link-cod'),
+        ml: document.getElementById('game-link-ml'),
+      };
       const avatarFallback = document.getElementById('avatar-fallback');
       const avatarPhoto = document.getElementById('avatar-photo');
       const photoInput = document.getElementById('photo-input');
+      const favoritePhotosInput = document.getElementById('favorite-photos-input');
+      const favoritePhotosPreview = document.getElementById('favorite-photos-preview');
+      const spotifyEmbedUrl = document.getElementById('spotify-embed-url');
+      let favoritePhotos = [];
+      const photoViewer = document.createElement('dialog');
+      photoViewer.className = 'fixed inset-0 m-auto max-w-[min(92vw,900px)] max-h-[92vh] rounded-2xl bg-slate-950/95 p-3 text-white shadow-2xl backdrop:bg-slate-950/80';
+      photoViewer.setAttribute('aria-label', 'Favorite photo preview');
+      const photoViewerContent = document.createElement('div');
+      photoViewerContent.className = 'relative';
+      const photoViewerClose = document.createElement('button');
+      photoViewerClose.type = 'button';
+      photoViewerClose.textContent = 'Close';
+      photoViewerClose.className = 'absolute right-2 top-2 z-10 rounded-lg bg-black/70 px-3 py-2 text-sm font-semibold text-white';
+      photoViewerClose.setAttribute('aria-label', 'Close photo preview');
+      const photoViewerImage = document.createElement('img');
+      photoViewerImage.className = 'block max-h-[86vh] max-w-[88vw] rounded-xl object-contain';
+      photoViewerImage.alt = 'Favorite photo preview';
+      photoViewerContent.append(photoViewerClose, photoViewerImage);
+      photoViewer.appendChild(photoViewerContent);
+      document.body.appendChild(photoViewer);
+      photoViewerClose.addEventListener('click', () => photoViewer.close());
+      photoViewer.addEventListener('click', (event) => {
+        if (event.target === photoViewer) photoViewer.close();
+      });
+
+      function normalizeSpotifyUrl(value) {
+        const raw = value.trim();
+        const uriMatch = raw.match(/^spotify:(track|album|playlist|episode|show):([A-Za-z0-9]+)$/i);
+        if (uriMatch) return `https://open.spotify.com/embed/${uriMatch[1].toLowerCase()}/${uriMatch[2]}`;
+
+        try {
+          const parsed = new URL(raw);
+          if (parsed.hostname !== 'open.spotify.com') return '';
+          const match = parsed.pathname.match(/^\/(?:embed\/)?(track|album|playlist|episode|show)\/([A-Za-z0-9]+)\/?$/i);
+          return match
+            ? `https://open.spotify.com/embed/${match[1].toLowerCase()}/${match[2]}`
+            : '';
+        } catch {
+          return '';
+        }
+      }
+
+      function normalizeGameUrl(value) {
+        const raw = value.trim();
+        if (!raw) return '';
+        try {
+          const parsed = new URL(raw);
+          return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '';
+        } catch {
+          return '';
+        }
+      }
+
+      function getSavedGameLinks() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('aetheris_game_links') || '{}');
+          return saved && typeof saved === 'object' ? saved : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function readGameLinks() {
+        return Object.fromEntries(
+          Object.entries(gameLinkInputs).map(([key, input]) => [key, normalizeGameUrl(input.value)])
+        );
+      }
       const changePhotoBtn = document.getElementById('change-photo-btn');
       const saveProfileBtn = document.getElementById('save-profile-btn');
       const saveText = document.getElementById('save-text');
       const shareLinkInput = document.getElementById('share-link');
       const copyLinkBtn = document.getElementById('copy-link-btn');
+      const profileQrContainer = document.getElementById('profile-qrcode');
+      const profileQrStatus = document.getElementById('profile-qr-status');
+      const profileQrUrl = document.getElementById('profile-qr-url');
+      const downloadProfileQrBtn = document.getElementById('download-profile-qr');
       const addLinkBtn = document.getElementById('add-link-btn');
       const linkRows = document.getElementById('link-rows');
       const linkRowTemplate = document.getElementById('link-row-template');
@@ -1299,9 +1497,52 @@
         avatarFallback.textContent = initialsFrom(profileName.value || profileUsername.value);
       }
 
+      function buildPublicSharePayload() {
+        const payloadProfile = currentProfile
+          ? { ...currentProfile }
+          : (typeof buildProfilePayload === 'function' ? buildProfilePayload() : {});
+        delete payloadProfile.avatarData;
+        delete payloadProfile.favoritePhotos;
+        delete payloadProfile.spotifyEmbedUrl;
+        return {
+          user: currentUser || { username: sanitizeHandle(profileUsername.value) || 'you' },
+          profile: payloadProfile,
+        };
+      }
+
       function updateShareLink() {
-        const handle = sanitizeHandle(profileUsername.value) || 'you';
-        shareLinkInput.value = `aetheris.com/@${handle}`;
+        const url = new URL(window.location.href);
+        url.search = '';
+        url.hash = '';
+        url.searchParams.set('view', 'public');
+        const shared = buildPublicSharePayload();
+        url.searchParams.set('p', JSON.stringify(shared));
+        shareLinkInput.value = url.toString();
+      }
+
+      function updateProfileQr() {
+        updateShareLink();
+        const url = shareLinkInput.value;
+        profileQrUrl.href = url;
+        profileQrUrl.textContent = url;
+        profileQrContainer.replaceChildren();
+
+        if (typeof window.QRCode !== 'function') {
+          profileQrStatus.textContent = 'QR code could not load. Check your connection and reload.';
+          downloadProfileQrBtn.disabled = true;
+          return;
+        }
+
+        new window.QRCode(profileQrContainer, {
+          text: url.toString(),
+          width: 192,
+          height: 192,
+          colorDark: '#111827',
+          colorLight: '#ffffff',
+          correctLevel: window.QRCode.CorrectLevel.M,
+        });
+        profileQrStatus.textContent = 'Scan to view this profile without edit controls.';
+        downloadProfileQrBtn.disabled = false;
       }
 
       function renderAvatar(data) {
@@ -1323,6 +1564,11 @@
         { label: 'TikTok', placeholder: '@yourname' },
         { label: 'Instagram', placeholder: '@yourname' },
         { label: 'Website', placeholder: 'https://your-site.com' },
+      ];
+      const GAME_LINKS = [
+        { key: 'roblox', label: 'Roblox' },
+        { key: 'cod', label: 'Call of Duty' },
+        { key: 'ml', label: 'Mobile Legends' },
       ];
 
       // Brand glyphs drawn with currentColor so they adapt to the glass theme.
@@ -1384,6 +1630,7 @@
         const byPreset = new Map();
         const extras = [];
         saved.forEach((link) => {
+          if (GAME_LINKS.some((game) => game.label.toLowerCase() === String(link.label || '').toLowerCase())) return;
           const key = presetLabelFor(link);
           if (key && !byPreset.has(key)) byPreset.set(key, link.url);
           else extras.push(link);
@@ -1408,7 +1655,7 @@
       function applyAccent(accent) {
         selectedAccent = accent || '#4f46e5';
         htmlEl.style.setProperty('--site-accent', selectedAccent);
-        document.querySelectorAll('.accent-dot').forEach((dot) => {
+        document.querySelectorAll('.theme-option').forEach((dot) => {
           dot.setAttribute('aria-pressed', String(dot.dataset.accent === selectedAccent));
         });
       }
@@ -1421,9 +1668,24 @@
         profileName.value = profile.displayName || user.username;
         profileName.dataset.touched = 'true';
         profileBio.value = profile.bio || '';
+        const gameLinks = getSavedGameLinks();
+        GAME_LINKS.forEach(({ key, label }) => {
+          const profileLink = Array.isArray(profile.links)
+            ? profile.links.find((link) => link && String(link.label || '').toLowerCase() === label.toLowerCase())
+            : null;
+          const profileUrl = typeof profileLink?.url === 'string' ? profileLink.url : '';
+          gameLinkInputs[key].value = profileUrl || gameLinks[key] || '';
+        });
         renderAvatar(profile.avatarData);
         renderLinks(profile.links);
         renderVibes(profile.vibes);
+        let favorites = null;
+        try {
+          favorites = JSON.parse(localStorage.getItem('aetheris_favorites') || 'null');
+        } catch {}
+        favoritePhotos = Array.isArray(favorites?.photos) ? favorites.photos : [];
+        spotifyEmbedUrl.value = favorites?.spotifyUrl || '';
+        renderFavoritePhotos();
         applyAccent(profile.accent);
         updateShareLink();
         updateAvatarFallback();
@@ -1475,34 +1737,111 @@
           landingVibes.appendChild(chip);
         });
 
+        landingGameLinks.innerHTML = '';
+        const savedGameLinks = getSavedGameLinks();
+        GAME_LINKS.forEach(({ key, label }) => {
+          const profileLink = Array.isArray(profile.links)
+            ? profile.links.find((link) => link && String(link.label || '').toLowerCase() === label.toLowerCase())
+            : null;
+          const savedUrl = profileLink?.url || savedGameLinks[key] || '';
+          const url = normalizeGameUrl(typeof savedUrl === 'string' ? savedUrl : '');
+          if (!url) return;
+          const link = document.createElement('a');
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'seg-ghost inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold no-underline';
+          link.setAttribute('aria-label', `Open ${label} profile`);
+          const icon = document.createElement('span');
+          icon.className = 'inline-flex h-4 w-4 items-center justify-center';
+          icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.5 8h11a4.5 4.5 0 0 1 4.4 5.4l-.6 2.8a2.5 2.5 0 0 1-4.1 1.3L15.5 16h-7l-1.7 1.5a2.5 2.5 0 0 1-4.1-1.3l-.6-2.8A4.5 4.5 0 0 1 6.5 8Z"/><path stroke-linecap="round" d="M7 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg>';
+          const text = document.createElement('span');
+          text.textContent = label;
+          link.append(icon, text);
+          landingGameLinks.appendChild(link);
+        });
+        landingGameLinks.classList.toggle('hidden', !landingGameLinks.childElementCount);
+
         landingLinks.innerHTML = '';
+        const visibleSocialPlatforms = new Set(['Facebook', 'TikTok', 'Instagram']);
+        const renderedPlatforms = new Set();
         (Array.isArray(profile.links) ? profile.links : []).forEach((link) => {
           if (!link || typeof link.url !== 'string' || !link.url.trim()) return;
           const url = link.url.trim();
           const isHttp = /^https?:\/\//i.test(url);
-          const item = document.createElement(isHttp ? 'a' : 'span');
-          item.className = 'landing-link';
           const platform = presetLabelFor(link);
+          if (!isHttp || !visibleSocialPlatforms.has(platform) || renderedPlatforms.has(platform)) return;
+          const item = document.createElement('a');
+          item.className = 'social-icon-link';
+          item.href = url;
+          item.target = '_blank';
+          item.rel = 'noopener noreferrer';
+          item.setAttribute('aria-label', `Open ${platform} profile`);
+          item.title = platform;
           const icon = document.createElement('span');
           icon.className = 'landing-link-icon';
-          icon.innerHTML = LINK_ICONS[platform] || LINK_ICONS.Website;
-          const text = document.createElement('span');
-          text.textContent = platform || link.label || 'Link';
-          const left = document.createElement('span');
-          left.className = 'flex items-center gap-2 min-w-0';
-          left.append(icon, text);
-          const value = document.createElement('span');
-          value.className = 'landing-link-url';
-          value.textContent = isHttp ? url.replace(/^https?:\/\//i, '').replace(/\/$/, '') : url;
-          item.append(left, value);
-          if (isHttp) {
-            item.href = url;
-            item.target = '_blank';
-            item.rel = 'noopener noreferrer';
-          }
+          icon.innerHTML = LINK_ICONS[platform];
+          item.appendChild(icon);
           landingLinks.appendChild(item);
+          renderedPlatforms.add(platform);
         });
         landingLinks.classList.toggle('hidden', landingLinks.childElementCount === 0);
+
+        let favorites = null;
+        try {
+          favorites = JSON.parse(localStorage.getItem('aetheris_favorites') || 'null');
+        } catch {}
+        landingFavorites.innerHTML = '';
+
+        if (Array.isArray(favorites?.photos) && favorites.photos.length) {
+          const photosSection = document.createElement('section');
+          photosSection.innerHTML = `
+            <h3 class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <svg class="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 16l4.5-4.5 3.5 3.5 2.5-2.5 7.5 7"/></svg>
+              Favorite Photos
+            </h3>
+          `;
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-3 gap-2';
+          favorites.photos.slice(0, 9).forEach((source) => {
+            const photoButton = document.createElement('button');
+            photoButton.type = 'button';
+            photoButton.className = 'cursor-zoom-in rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400';
+            photoButton.setAttribute('aria-label', 'View favorite photo');
+            const image = document.createElement('img');
+            image.src = source;
+            image.alt = 'Favorite photo';
+            image.className = 'w-full aspect-square object-cover rounded-xl transition-transform hover:scale-[1.03]';
+            photoButton.appendChild(image);
+            photoButton.addEventListener('click', () => {
+              photoViewerImage.src = source;
+              photoViewer.showModal();
+            });
+            grid.appendChild(photoButton);
+          });
+          photosSection.appendChild(grid);
+          landingFavorites.appendChild(photosSection);
+        }
+
+        const spotifyUrl = normalizeSpotifyUrl(favorites?.spotifyUrl || '');
+        if (spotifyUrl) {
+          const spotifySection = document.createElement('section');
+          spotifySection.innerHTML = `
+            <h3 class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1DB954]">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.2A10.8 10.8 0 1 0 12 22.8 10.8 10.8 0 0 0 12 1.2Zm4.95 15.57a.68.68 0 0 1-.93.22c-2.55-1.56-5.76-1.91-9.54-1.05a.68.68 0 1 1-.31-1.33c4.14-.94 7.69-.54 10.56 1.22.32.2.42.61.22.94Zm1.33-2.96a.85.85 0 0 1-1.17.28c-2.92-1.79-7.37-2.31-10.82-1.26a.85.85 0 1 1-.49-1.62c3.94-1.19 8.82-.61 12.2 1.44.4.24.53.76.28 1.16Zm.11-3.08c-3.5-2.08-9.28-2.27-12.62-1.26a1.02 1.02 0 1 1-.59-1.95c3.83-1.16 10.2-.93 14.25 1.47a1.02 1.02 0 0 1-1.04 1.74Z"/></svg>
+              Favorite Song
+            </h3>
+          `;
+          const frame = document.createElement('iframe');
+          frame.src = spotifyUrl;
+          frame.title = 'Spotify player with song title and artist';
+          frame.className = 'w-full h-[152px] rounded-xl';
+          frame.setAttribute('allow', 'encrypted-media');
+          frame.setAttribute('loading', 'lazy');
+          spotifySection.appendChild(frame);
+          landingFavorites.appendChild(spotifySection);
+        }
+        landingFavorites.classList.toggle('hidden', landingFavorites.childElementCount === 0);
 
         applyAccent(profile.accent);
         landingContent.classList.remove('hidden');
@@ -1514,16 +1853,49 @@
         landingEmpty.classList.remove('hidden');
       }
 
+      function getSavedLocalProfile() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('aetheris_profile') || 'null');
+          return saved && saved.user && saved.profile ? saved : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function getSharedProfile() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const encoded = params.get('p');
+          if (!encoded) return null;
+          const shared = JSON.parse(encoded);
+          return shared && shared.user && shared.profile ? shared : null;
+        } catch {
+          return null;
+        }
+      }
+
       async function loadLanding() {
+        const shared = getSharedProfile();
+        if (shared) {
+          renderLanding(shared.user, shared.profile);
+          return;
+        }
         try {
           const result = await apiRequest('/api/public-profile');
           if (result && result.user && typeof result.user.username === 'string' && result.profile) {
             renderLanding(result.user, result.profile);
           } else {
-            showLandingEmpty();
+            const saved = getSavedLocalProfile();
+            if (saved) renderLanding(saved.user, saved.profile);
+            else showLandingEmpty();
           }
         } catch (error) {
-          if (error && error.code === 'profile_not_found') showLandingEmpty();
+          const saved = getSavedLocalProfile();
+          if (saved) {
+            renderLanding(saved.user, saved.profile);
+          } else if (readOnlyPublicMode || error && error.code === 'profile_not_found') {
+            showLandingEmpty();
+          }
         }
       }
 
@@ -1537,6 +1909,7 @@
       }
 
       landingEditBtn.addEventListener('click', async () => {
+        if (readOnlyPublicMode) return;
         if (currentUser && currentProfile) {
           fillProfileForm(currentUser, currentProfile);
           openProfile();
@@ -1549,14 +1922,35 @@
             openProfile();
             return;
           }
+          const saved = getSavedLocalProfile();
+          if (saved) {
+            fillProfileForm(saved.user, saved.profile);
+            openProfile();
+            return;
+          }
         } catch {
-          // No session: fall through to the sign-in card.
+          const saved = getSavedLocalProfile();
+          if (saved) {
+            fillProfileForm(saved.user, saved.profile);
+            openProfile();
+            return;
+          }
         }
-        setAuthMode('signin');
-        showView('login');
+        const demoUser = { username: 'chrisbrwn' };
+        const demoProfile = {
+          displayName: 'Chris Romil Tugade',
+          bio: 'Follow me❤️',
+          avatarData: null,
+          links: [],
+          vibes: ['Chill', 'Hustle', 'Creative', 'Social', 'Focus', 'Night owl'],
+          accent: '#4f46e5',
+        };
+        fillProfileForm(demoUser, demoProfile);
+        openProfile();
       });
 
       landingCreateBtn.addEventListener('click', () => {
+        if (readOnlyPublicMode) return;
         setAuthMode('signup');
         showView('login');
       });
@@ -1595,6 +1989,7 @@
             panel.classList.toggle('hidden', panel.dataset.panel !== target)
           );
           tabHint.textContent = tabHints[target] || tabHints.basics;
+          if (target === 'share') updateProfileQr();
         });
       });
 
@@ -1656,6 +2051,31 @@
         }
       });
 
+      function renderFavoritePhotos() {
+        favoritePhotosPreview.innerHTML = '';
+        favoritePhotos.slice(0, 9).forEach((source) => {
+          const image = document.createElement('img');
+          image.src = source;
+          image.alt = 'Favorite photo';
+          image.className = 'w-full aspect-square object-cover rounded-xl border border-white/50 dark:border-white/10';
+          favoritePhotosPreview.appendChild(image);
+        });
+      }
+
+      favoritePhotosInput.addEventListener('change', async () => {
+        const files = Array.from(favoritePhotosInput.files || []).slice(0, 9);
+        if (!files.length) return;
+        try {
+          favoritePhotos = await Promise.all(files.map((file) => resizeImage(file)));
+          renderFavoritePhotos();
+          showToast('Favorite photos ready', 'Save changes to store them on this profile.', 'success');
+        } catch {
+          showToast('Could not read photos', 'Choose JPG or PNG images and try again.', 'error');
+        } finally {
+          favoritePhotosInput.value = '';
+        }
+      });
+
       profileName.addEventListener('input', () => {
         profileName.dataset.touched = 'true';
         updateAvatarFallback();
@@ -1678,6 +2098,10 @@
             };
           })
           .filter((item) => item.url);
+        GAME_LINKS.forEach(({ key, label }) => {
+          const url = normalizeGameUrl(gameLinkInputs[key].value);
+          if (url) links.push({ label, url });
+        });
         const vibes = Array.from(document.querySelectorAll('#panel-vibes .vibe-chip'))
           .filter((chip) => chip.getAttribute('aria-pressed') === 'true')
           .map((chip) => chip.textContent.trim());
@@ -1690,6 +2114,8 @@
           links,
           vibes,
           accent: selectedAccent,
+          favoritePhotos,
+          spotifyEmbedUrl: normalizeSpotifyUrl(spotifyEmbedUrl.value),
         };
       }
 
@@ -1711,15 +2137,38 @@
           profileName.focus();
           return;
         }
+        if (spotifyEmbedUrl.value.trim() && !normalizeSpotifyUrl(spotifyEmbedUrl.value)) {
+          showToast('Invalid Spotify link', 'Paste a Spotify song, album, or playlist link.', 'error');
+          spotifyEmbedUrl.focus();
+          return;
+        }
+        const invalidGameLink = Object.entries(gameLinkInputs)
+          .find(([, input]) => input.value.trim() && !normalizeGameUrl(input.value));
+        if (invalidGameLink) {
+          showToast('Invalid game profile link', 'Use a full http:// or https:// profile URL.', 'error');
+          invalidGameLink[1].focus();
+          return;
+        }
 
         profileUsername.value = username;
         saveProfileBtn.disabled = true;
         saveText.textContent = 'Saving...';
 
         try {
+          const payload = buildProfilePayload();
+          localStorage.setItem('aetheris_favorites', JSON.stringify({
+            photos: payload.favoritePhotos,
+            spotifyUrl: payload.spotifyEmbedUrl,
+          }));
+          localStorage.setItem('aetheris_game_links', JSON.stringify(readGameLinks()));
+          currentProfile = { ...(currentProfile || {}), ...payload };
+          localStorage.setItem('aetheris_profile', JSON.stringify({
+            user: currentUser || { username: payload.username },
+            profile: currentProfile,
+          }));
           const result = await apiRequest('/api/profile', {
             method: 'PUT',
-            body: buildProfilePayload(),
+            body: payload,
           });
           if (!result || !result.user || !result.profile) {
             throw Object.assign(new Error('invalid_response'), { code: 'invalid_response' });
@@ -1733,7 +2182,16 @@
           }, 1600);
         } catch (error) {
           saveText.textContent = 'Save changes';
-          if (error.code === 'username_taken') {
+          if (error.code === 'network_error' || error.code === 'login_required' || error.code === 'invalid_response' || (error.code === 'request_failed' && error.status === 404)) {
+            fillProfileForm(
+              currentUser || { username: sanitizeHandle(profileUsername.value) },
+              currentProfile || buildProfilePayload()
+            );
+            loadLanding();
+            saveText.textContent = 'Saved';
+            showToast('Saved locally', 'Profile, favorites, and game links are stored on this browser.', 'success');
+            setTimeout(() => { saveText.textContent = 'Save changes'; }, 1600);
+          } else if (error.code === 'username_taken') {
             showToast('Username taken', 'Choose another username and save again.', 'error');
             profileUsername.focus();
           } else if (error.code === 'invalid_input') {
@@ -1764,7 +2222,8 @@
       });
 
       copyLinkBtn.addEventListener('click', async () => {
-        const value = `https://${shareLinkInput.value}`;
+        updateShareLink();
+        const value = shareLinkInput.value;
         try {
           await navigator.clipboard.writeText(value);
           showToast('Link copied', 'Your profile link is on the clipboard.', 'success');
@@ -1772,6 +2231,21 @@
           shareLinkInput.select();
           showToast('Copy manually', 'Select the highlighted link and copy it.', 'info');
         }
+      });
+
+      downloadProfileQrBtn.addEventListener('click', () => {
+        const canvas = profileQrContainer.querySelector('canvas');
+        const image = profileQrContainer.querySelector('img');
+        const dataUrl = canvas ? canvas.toDataURL('image/png') : image && image.src;
+        if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+          profileQrStatus.textContent = 'QR image is not ready to download. Try generating it again.';
+          return;
+        }
+
+        const downloadLink = document.createElement('a');
+        downloadLink.href = dataUrl;
+        downloadLink.download = 'aetheris-profile-qr.png';
+        downloadLink.click();
       });
 
       addLinkBtn.addEventListener('click', () => {
@@ -1786,7 +2260,7 @@
         });
       });
 
-      document.querySelectorAll('.accent-dot').forEach((dot) => {
+      document.querySelectorAll('.theme-option').forEach((dot) => {
         dot.addEventListener('click', () => {
           applyAccent(dot.dataset.accent);
           showToast('Accent updated', 'Your card and this page now use this color.', 'info');
@@ -1819,7 +2293,10 @@
             fillProfileForm(result.user, result.profile);
           }
         } catch (error) {
-          // A missing session simply leaves the public landing page in place.
+          const saved = getSavedLocalProfile();
+          if (saved) {
+            fillProfileForm(saved.user, saved.profile);
+          }
         }
       })();
     });
