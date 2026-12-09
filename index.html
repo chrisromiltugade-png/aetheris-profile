@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
@@ -1497,17 +1497,34 @@
         avatarFallback.textContent = initialsFrom(profileName.value || profileUsername.value);
       }
 
+      function buildPublicSharePayload() {
+        const payloadProfile = currentProfile
+          ? { ...currentProfile }
+          : (typeof buildProfilePayload === 'function' ? buildProfilePayload() : {});
+        delete payloadProfile.avatarData;
+        delete payloadProfile.favoritePhotos;
+        delete payloadProfile.spotifyEmbedUrl;
+        return {
+          user: currentUser || { username: sanitizeHandle(profileUsername.value) || 'you' },
+          profile: payloadProfile,
+        };
+      }
+
       function updateShareLink() {
-        const handle = sanitizeHandle(profileUsername.value) || 'you';
-        shareLinkInput.value = `aetheris.com/@${handle}`;
+        const url = new URL(window.location.href);
+        url.search = '';
+        url.hash = '';
+        url.searchParams.set('view', 'public');
+        const shared = buildPublicSharePayload();
+        url.searchParams.set('p', JSON.stringify(shared));
+        shareLinkInput.value = url.toString();
       }
 
       function updateProfileQr() {
-        const url = new URL(window.location.href);
-        url.searchParams.set('view', 'public');
-        url.hash = '';
-        profileQrUrl.href = url.toString();
-        profileQrUrl.textContent = url.toString();
+        updateShareLink();
+        const url = shareLinkInput.value;
+        profileQrUrl.href = url;
+        profileQrUrl.textContent = url;
         profileQrContainer.replaceChildren();
 
         if (typeof window.QRCode !== 'function') {
@@ -1845,7 +1862,24 @@
         }
       }
 
+      function getSharedProfile() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const encoded = params.get('p');
+          if (!encoded) return null;
+          const shared = JSON.parse(encoded);
+          return shared && shared.user && shared.profile ? shared : null;
+        } catch {
+          return null;
+        }
+      }
+
       async function loadLanding() {
+        const shared = getSharedProfile();
+        if (shared) {
+          renderLanding(shared.user, shared.profile);
+          return;
+        }
         try {
           const result = await apiRequest('/api/public-profile');
           if (result && result.user && typeof result.user.username === 'string' && result.profile) {
@@ -1927,24 +1961,20 @@
         try {
           await apiRequest('/api/logout', { method: 'POST' });
         } catch (error) {
-          if (error.code !== 'login_required') {
-            showToast(
-              'Could not sign out',
-              error.code === 'network_error'
-                ? 'Check your connection and try again.'
-                : 'Please try again in a moment.',
-              'error'
-            );
-            backToLoginBtn.disabled = false;
-            return;
-          }
+          // GitHub Pages and offline/demo mode do not provide the logout endpoint.
+          // Local sign-out should still complete instead of trapping the user here.
         }
         currentUser = null;
         currentProfile = null;
         backToLoginBtn.disabled = false;
-        showView('landing');
-        loadLanding();
-        showToast('Signed out', 'Your public card stays saved and visible.', 'info');
+        setAuthMode('signin');
+        identifierInput.value = '';
+        passwordInput.value = '';
+        setFieldError(identifierInput, identifierError, '');
+        setFieldError(passwordInput, passwordError, '');
+        showView('login');
+        identifierInput.focus();
+        showToast('Signed out', 'Please sign in to edit your profile.', 'info');
       });
 
       profileTabs.forEach((tab) => {
@@ -2188,7 +2218,8 @@
       });
 
       copyLinkBtn.addEventListener('click', async () => {
-        const value = `https://${shareLinkInput.value}`;
+        updateShareLink();
+        const value = shareLinkInput.value;
         try {
           await navigator.clipboard.writeText(value);
           showToast('Link copied', 'Your profile link is on the clipboard.', 'success');
