@@ -1569,8 +1569,7 @@
         url.search = '';
         url.hash = '';
         url.searchParams.set('view', 'public');
-        const shared = buildPublicSharePayload();
-        url.searchParams.set('p', JSON.stringify(shared));
+        url.searchParams.set('u', sanitizeHandle(profileUsername.value) || 'you');
         shareLinkInput.value = url.toString();
       }
 
@@ -1968,9 +1967,21 @@
         try {
           const params = new URLSearchParams(window.location.search);
           const encoded = params.get('p');
-          if (!encoded) return null;
-          const shared = JSON.parse(encoded);
-          return shared && shared.user && shared.profile ? shared : null;
+          if (encoded) {
+            const shared = JSON.parse(encoded);
+            return shared && shared.user && shared.profile ? shared : null;
+          }
+          const username = sanitizeHandle(params.get('u') || '');
+          if (!username) return null;
+          const account = getLocalAccounts().find((item) => item.username === username);
+          if (account) {
+            return { user: { username }, profile: account.profile };
+          }
+          const saved = getSavedLocalProfile();
+          if (saved?.user?.username === username) {
+            return saved;
+          }
+          return null;
         } catch {
           return null;
         }
