@@ -871,6 +871,14 @@
               <input id="share-link" type="text" readonly value="aetheris.com/@alex_dev" class="pf-input flex-1" />
               <button id="copy-link-btn" type="button" class="seg-ghost px-3.5 py-2.5 text-xs font-semibold cursor-pointer">Copy</button>
             </div>
+            <div class="mt-5 border-t border-white/50 dark:border-white/10 pt-5 text-center">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Read-only profile QR</h3>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Scan to open your profile without edit controls.</p>
+              <div id="profile-qrcode" role="img" aria-label="QR code for the read-only profile" class="mx-auto mt-4 flex min-h-48 w-48 items-center justify-center rounded-xl bg-white p-3"></div>
+              <p id="profile-qr-status" class="mt-2 text-xs text-slate-500 dark:text-slate-400" role="status"></p>
+              <a id="profile-qr-url" class="mt-2 block break-all text-xs text-indigo-600 underline dark:text-indigo-300" target="_blank" rel="noopener noreferrer"></a>
+              <button id="download-profile-qr" type="button" class="seg-ghost mt-3 px-3.5 py-2 text-xs font-semibold cursor-pointer">Download QR</button>
+            </div>
             <div class="mt-5 border-t border-white/50 dark:border-white/10 pt-5">
               <h3 class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -962,6 +970,7 @@
   </template>
 
   <!-- Interactive JavaScript Logic -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       // DOM References
@@ -1358,6 +1367,14 @@
       const landingFavorites = document.getElementById('landing-favorites');
       const landingEditBtn = document.getElementById('landing-edit-btn');
       const landingCreateBtn = document.getElementById('landing-create-btn');
+      const readOnlyPublicMode = new URLSearchParams(window.location.search).get('view') === 'public';
+      if (readOnlyPublicMode) {
+        landingEditBtn.classList.add('hidden');
+        landingCreateBtn.classList.add('hidden');
+        landingContent.querySelector('p.text-center')?.replaceChildren('Public profile - view only.');
+        landingEmpty.querySelector('h1').textContent = 'Profile not available';
+        landingEmpty.querySelector('p').textContent = 'This browser does not have a saved profile to display.';
+      }
 
       const profileTabs = Array.from(document.querySelectorAll('.profile-tab'));
       const profilePanels = Array.from(document.querySelectorAll('[data-panel]'));
@@ -1454,6 +1471,10 @@
       const saveText = document.getElementById('save-text');
       const shareLinkInput = document.getElementById('share-link');
       const copyLinkBtn = document.getElementById('copy-link-btn');
+      const profileQrContainer = document.getElementById('profile-qrcode');
+      const profileQrStatus = document.getElementById('profile-qr-status');
+      const profileQrUrl = document.getElementById('profile-qr-url');
+      const downloadProfileQrBtn = document.getElementById('download-profile-qr');
       const addLinkBtn = document.getElementById('add-link-btn');
       const linkRows = document.getElementById('link-rows');
       const linkRowTemplate = document.getElementById('link-row-template');
@@ -1479,6 +1500,32 @@
       function updateShareLink() {
         const handle = sanitizeHandle(profileUsername.value) || 'you';
         shareLinkInput.value = `aetheris.com/@${handle}`;
+      }
+
+      function updateProfileQr() {
+        const url = new URL(window.location.href);
+        url.searchParams.set('view', 'public');
+        url.hash = '';
+        profileQrUrl.href = url.toString();
+        profileQrUrl.textContent = url.toString();
+        profileQrContainer.replaceChildren();
+
+        if (typeof window.QRCode !== 'function') {
+          profileQrStatus.textContent = 'QR code could not load. Check your connection and reload.';
+          downloadProfileQrBtn.disabled = true;
+          return;
+        }
+
+        new window.QRCode(profileQrContainer, {
+          text: url.toString(),
+          width: 192,
+          height: 192,
+          colorDark: '#111827',
+          colorLight: '#ffffff',
+          correctLevel: window.QRCode.CorrectLevel.M,
+        });
+        profileQrStatus.textContent = 'Scan to view this profile without edit controls.';
+        downloadProfileQrBtn.disabled = false;
       }
 
       function renderAvatar(data) {
@@ -1812,7 +1859,7 @@
           const saved = getSavedLocalProfile();
           if (saved) {
             renderLanding(saved.user, saved.profile);
-          } else if (error && error.code === 'profile_not_found') {
+          } else if (readOnlyPublicMode || error && error.code === 'profile_not_found') {
             showLandingEmpty();
           }
         }
@@ -1828,6 +1875,7 @@
       }
 
       landingEditBtn.addEventListener('click', async () => {
+        if (readOnlyPublicMode) return;
         if (currentUser && currentProfile) {
           fillProfileForm(currentUser, currentProfile);
           openProfile();
@@ -1868,6 +1916,7 @@
       });
 
       landingCreateBtn.addEventListener('click', () => {
+        if (readOnlyPublicMode) return;
         setAuthMode('signup');
         showView('login');
       });
@@ -1906,6 +1955,7 @@
             panel.classList.toggle('hidden', panel.dataset.panel !== target)
           );
           tabHint.textContent = tabHints[target] || tabHints.basics;
+          if (target === 'share') updateProfileQr();
         });
       });
 
@@ -2146,6 +2196,21 @@
           shareLinkInput.select();
           showToast('Copy manually', 'Select the highlighted link and copy it.', 'info');
         }
+      });
+
+      downloadProfileQrBtn.addEventListener('click', () => {
+        const canvas = profileQrContainer.querySelector('canvas');
+        const image = profileQrContainer.querySelector('img');
+        const dataUrl = canvas ? canvas.toDataURL('image/png') : image && image.src;
+        if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+          profileQrStatus.textContent = 'QR image is not ready to download. Try generating it again.';
+          return;
+        }
+
+        const downloadLink = document.createElement('a');
+        downloadLink.href = dataUrl;
+        downloadLink.download = 'aetheris-profile-qr.png';
+        downloadLink.click();
       });
 
       addLinkBtn.addEventListener('click', () => {
