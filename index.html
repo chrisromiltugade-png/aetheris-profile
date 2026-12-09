@@ -821,7 +821,8 @@
                 </svg>
                 Favorite Song
               </label>
-              <input id="spotify-embed-url" type="url" placeholder="https://open.spotify.com/embed/track/..." class="pf-input mt-3" />
+              <input id="spotify-embed-url" type="url" placeholder="Paste a Spotify song link" class="pf-input mt-3" />
+              <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">The Spotify player shows the song title and artist.</p>
             </div>
           </div>
         </section>
@@ -1297,6 +1298,43 @@
       const favoritePhotosPreview = document.getElementById('favorite-photos-preview');
       const spotifyEmbedUrl = document.getElementById('spotify-embed-url');
       let favoritePhotos = [];
+      const photoViewer = document.createElement('dialog');
+      photoViewer.className = 'fixed inset-0 m-auto max-w-[min(92vw,900px)] max-h-[92vh] rounded-2xl bg-slate-950/95 p-3 text-white shadow-2xl backdrop:bg-slate-950/80';
+      photoViewer.setAttribute('aria-label', 'Favorite photo preview');
+      const photoViewerContent = document.createElement('div');
+      photoViewerContent.className = 'relative';
+      const photoViewerClose = document.createElement('button');
+      photoViewerClose.type = 'button';
+      photoViewerClose.textContent = 'Close';
+      photoViewerClose.className = 'absolute right-2 top-2 z-10 rounded-lg bg-black/70 px-3 py-2 text-sm font-semibold text-white';
+      photoViewerClose.setAttribute('aria-label', 'Close photo preview');
+      const photoViewerImage = document.createElement('img');
+      photoViewerImage.className = 'block max-h-[86vh] max-w-[88vw] rounded-xl object-contain';
+      photoViewerImage.alt = 'Favorite photo preview';
+      photoViewerContent.append(photoViewerClose, photoViewerImage);
+      photoViewer.appendChild(photoViewerContent);
+      document.body.appendChild(photoViewer);
+      photoViewerClose.addEventListener('click', () => photoViewer.close());
+      photoViewer.addEventListener('click', (event) => {
+        if (event.target === photoViewer) photoViewer.close();
+      });
+
+      function normalizeSpotifyUrl(value) {
+        const raw = value.trim();
+        const uriMatch = raw.match(/^spotify:(track|album|playlist|episode|show):([A-Za-z0-9]+)$/i);
+        if (uriMatch) return `https://open.spotify.com/embed/${uriMatch[1].toLowerCase()}/${uriMatch[2]}`;
+
+        try {
+          const parsed = new URL(raw);
+          if (parsed.hostname !== 'open.spotify.com') return '';
+          const match = parsed.pathname.match(/^\/(?:embed\/)?(track|album|playlist|episode|show)\/([A-Za-z0-9]+)\/?$/i);
+          return match
+            ? `https://open.spotify.com/embed/${match[1].toLowerCase()}/${match[2]}`
+            : '';
+        } catch {
+          return '';
+        }
+      }
       const changePhotoBtn = document.getElementById('change-photo-btn');
       const saveProfileBtn = document.getElementById('save-profile-btn');
       const saveText = document.getElementById('save-text');
@@ -1553,17 +1591,27 @@
           const grid = document.createElement('div');
           grid.className = 'grid grid-cols-3 gap-2';
           favorites.photos.slice(0, 9).forEach((source) => {
+            const photoButton = document.createElement('button');
+            photoButton.type = 'button';
+            photoButton.className = 'cursor-zoom-in rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400';
+            photoButton.setAttribute('aria-label', 'View favorite photo');
             const image = document.createElement('img');
             image.src = source;
             image.alt = 'Favorite photo';
-            image.className = 'w-full aspect-square object-cover rounded-xl';
-            grid.appendChild(image);
+            image.className = 'w-full aspect-square object-cover rounded-xl transition-transform hover:scale-[1.03]';
+            photoButton.appendChild(image);
+            photoButton.addEventListener('click', () => {
+              photoViewerImage.src = source;
+              photoViewer.showModal();
+            });
+            grid.appendChild(photoButton);
           });
           photosSection.appendChild(grid);
           landingFavorites.appendChild(photosSection);
         }
 
-        if (favorites?.spotifyUrl) {
+        const spotifyUrl = normalizeSpotifyUrl(favorites?.spotifyUrl || '');
+        if (spotifyUrl) {
           const spotifySection = document.createElement('section');
           spotifySection.innerHTML = `
             <h3 class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1DB954]">
@@ -1572,8 +1620,9 @@
             </h3>
           `;
           const frame = document.createElement('iframe');
-          frame.src = favorites.spotifyUrl;
-          frame.className = 'w-full h-40 rounded-xl';
+          frame.src = spotifyUrl;
+          frame.title = 'Spotify player with song title and artist';
+          frame.className = 'w-full h-[152px] rounded-xl';
           frame.setAttribute('allow', 'encrypted-media');
           frame.setAttribute('loading', 'lazy');
           spotifySection.appendChild(frame);
@@ -1591,16 +1640,27 @@
         landingEmpty.classList.remove('hidden');
       }
 
+      function getSavedLocalProfile() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('aetheris_profile') || 'null');
+          return saved && saved.user && saved.profile ? saved : null;
+        } catch {
+          return null;
+        }
+      }
+
       async function loadLanding() {
         try {
           const result = await apiRequest('/api/public-profile');
           if (result && result.user && typeof result.user.username === 'string' && result.profile) {
             renderLanding(result.user, result.profile);
           } else {
-            showLandingEmpty();
+            const saved = getSavedLocalProfile();
+            if (saved) renderLanding(saved.user, saved.profile);
+            else showLandingEmpty();
           }
         } catch (error) {
-          const saved = JSON.parse(localStorage.getItem('aetheris_profile') || 'null');
+          const saved = getSavedLocalProfile();
           if (saved) {
             renderLanding(saved.user, saved.profile);
           } else if (error && error.code === 'profile_not_found') {
@@ -1631,8 +1691,14 @@
             openProfile();
             return;
           }
+          const saved = getSavedLocalProfile();
+          if (saved) {
+            fillProfileForm(saved.user, saved.profile);
+            openProfile();
+            return;
+          }
         } catch {
-          const saved = JSON.parse(localStorage.getItem('aetheris_profile') || 'null');
+          const saved = getSavedLocalProfile();
           if (saved) {
             fillProfileForm(saved.user, saved.profile);
             openProfile();
@@ -1812,7 +1878,7 @@
           vibes,
           accent: selectedAccent,
           favoritePhotos,
-          spotifyEmbedUrl: spotifyEmbedUrl.value.trim(),
+          spotifyEmbedUrl: normalizeSpotifyUrl(spotifyEmbedUrl.value),
         };
       }
 
@@ -1832,6 +1898,11 @@
         if (!name) {
           showToast('Add a display name', 'Your name cannot be empty.', 'error');
           profileName.focus();
+          return;
+        }
+        if (spotifyEmbedUrl.value.trim() && !normalizeSpotifyUrl(spotifyEmbedUrl.value)) {
+          showToast('Invalid Spotify link', 'Paste a Spotify song, album, or playlist link.', 'error');
+          spotifyEmbedUrl.focus();
           return;
         }
 
@@ -1961,7 +2032,7 @@
             fillProfileForm(result.user, result.profile);
           }
         } catch (error) {
-          const saved = JSON.parse(localStorage.getItem('aetheris_profile') || 'null');
+          const saved = getSavedLocalProfile();
           if (saved) {
             fillProfileForm(saved.user, saved.profile);
           }
