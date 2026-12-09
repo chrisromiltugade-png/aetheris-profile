@@ -1961,17 +1961,8 @@
         try {
           await apiRequest('/api/logout', { method: 'POST' });
         } catch (error) {
-          if (error.code !== 'login_required') {
-            showToast(
-              'Could not sign out',
-              error.code === 'network_error'
-                ? 'Check your connection and try again.'
-                : 'Please try again in a moment.',
-              'error'
-            );
-            backToLoginBtn.disabled = false;
-            return;
-          }
+          // GitHub Pages and offline/demo mode do not provide the logout endpoint.
+          // Local sign-out should still complete instead of trapping the user here.
         }
         currentUser = null;
         currentProfile = null;
