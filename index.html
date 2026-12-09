@@ -495,6 +495,7 @@
           <p id="landing-bio" class="mt-3 text-center text-sm leading-relaxed text-slate-600 dark:text-slate-300/85"></p>
 
           <div id="landing-vibes" class="mt-4 flex flex-wrap justify-center gap-2"></div>
+          <div id="landing-game-links" class="mt-4 flex flex-wrap justify-center gap-2"></div>
 
           <div id="landing-links" class="mt-6 flex justify-center gap-3"></div>
           <div id="landing-favorites" class="mt-5 space-y-4 text-left"></div>
@@ -834,7 +835,7 @@
         <section id="panel-vibes" data-panel="vibes" role="tabpanel" class="hidden mt-4">
           <div class="rounded-3xl border border-white/60 dark:border-white/10 bg-white/45 dark:bg-white/[0.04] p-4 sm:p-5">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Vibes</h2>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Pick the energy your card should carry.</p>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Pick your card’s energy and add your gaming profiles.</p>
             <div class="mt-4 flex flex-wrap gap-2">
               <button type="button" class="vibe-chip" aria-pressed="true">Chill</button>
               <button type="button" class="vibe-chip" aria-pressed="false">Hustle</button>
@@ -842,6 +843,21 @@
               <button type="button" class="vibe-chip" aria-pressed="false">Social</button>
               <button type="button" class="vibe-chip" aria-pressed="false">Focus</button>
               <button type="button" class="vibe-chip" aria-pressed="false">Night owl</button>
+            </div>
+            <div class="mt-5 border-t border-white/50 dark:border-white/10 pt-5">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Gaming profile links</h3>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Add your profile links to show game buttons on your card.</p>
+              <div class="mt-4 space-y-3">
+                <label for="game-link-roblox" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Roblox profile
+                  <input id="game-link-roblox" type="url" placeholder="https://www.roblox.com/users/..." class="pf-input mt-1.5" />
+                </label>
+                <label for="game-link-cod" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Call of Duty profile
+                  <input id="game-link-cod" type="url" placeholder="Paste your Call of Duty profile URL" class="pf-input mt-1.5" />
+                </label>
+                <label for="game-link-ml" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Mobile Legends profile
+                  <input id="game-link-ml" type="url" placeholder="Paste your Mobile Legends profile URL" class="pf-input mt-1.5" />
+                </label>
+              </div>
             </div>
           </div>
         </section>
@@ -1337,6 +1353,7 @@
       const landingAvatarFallback = document.getElementById('landing-avatar-fallback');
       const landingAvatarPhoto = document.getElementById('landing-avatar-photo');
       const landingVibes = document.getElementById('landing-vibes');
+      const landingGameLinks = document.getElementById('landing-game-links');
       const landingLinks = document.getElementById('landing-links');
       const landingFavorites = document.getElementById('landing-favorites');
       const landingEditBtn = document.getElementById('landing-edit-btn');
@@ -1348,7 +1365,7 @@
       const tabHints = {
         basics: 'Your name, photo and bio — saved to your Aetheris account.',
         links: 'Add the places people can find you online.',
-        vibes: 'Pick the energy you want your card to carry.',
+        vibes: 'Pick your energy and add Roblox, Call of Duty, or Mobile Legends profile links.',
         share: 'Send your profile link — it opens without an app install.',
         style: 'Choose a theme icon and accent for your profile card.',
         vip: 'Unlock premium card finishes and deeper analytics.',
@@ -1357,6 +1374,11 @@
       const profileUsername = document.getElementById('profile-username');
       const profileName = document.getElementById('profile-name');
       const profileBio = document.getElementById('profile-bio');
+      const gameLinkInputs = {
+        roblox: document.getElementById('game-link-roblox'),
+        cod: document.getElementById('game-link-cod'),
+        ml: document.getElementById('game-link-ml'),
+      };
       const avatarFallback = document.getElementById('avatar-fallback');
       const avatarPhoto = document.getElementById('avatar-photo');
       const photoInput = document.getElementById('photo-input');
@@ -1400,6 +1422,32 @@
         } catch {
           return '';
         }
+      }
+
+      function normalizeGameUrl(value) {
+        const raw = value.trim();
+        if (!raw) return '';
+        try {
+          const parsed = new URL(raw);
+          return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '';
+        } catch {
+          return '';
+        }
+      }
+
+      function getSavedGameLinks() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('aetheris_game_links') || '{}');
+          return saved && typeof saved === 'object' ? saved : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function readGameLinks() {
+        return Object.fromEntries(
+          Object.entries(gameLinkInputs).map(([key, input]) => [key, normalizeGameUrl(input.value)])
+        );
       }
       const changePhotoBtn = document.getElementById('change-photo-btn');
       const saveProfileBtn = document.getElementById('save-profile-btn');
@@ -1452,6 +1500,11 @@
         { label: 'TikTok', placeholder: '@yourname' },
         { label: 'Instagram', placeholder: '@yourname' },
         { label: 'Website', placeholder: 'https://your-site.com' },
+      ];
+      const GAME_LINKS = [
+        { key: 'roblox', label: 'Roblox' },
+        { key: 'cod', label: 'Call of Duty' },
+        { key: 'ml', label: 'Mobile Legends' },
       ];
 
       // Brand glyphs drawn with currentColor so they adapt to the glass theme.
@@ -1513,6 +1566,7 @@
         const byPreset = new Map();
         const extras = [];
         saved.forEach((link) => {
+          if (GAME_LINKS.some((game) => game.label.toLowerCase() === String(link.label || '').toLowerCase())) return;
           const key = presetLabelFor(link);
           if (key && !byPreset.has(key)) byPreset.set(key, link.url);
           else extras.push(link);
@@ -1550,6 +1604,14 @@
         profileName.value = profile.displayName || user.username;
         profileName.dataset.touched = 'true';
         profileBio.value = profile.bio || '';
+        const gameLinks = getSavedGameLinks();
+        GAME_LINKS.forEach(({ key, label }) => {
+          const profileLink = Array.isArray(profile.links)
+            ? profile.links.find((link) => link && String(link.label || '').toLowerCase() === label.toLowerCase())
+            : null;
+          const profileUrl = typeof profileLink?.url === 'string' ? profileLink.url : '';
+          gameLinkInputs[key].value = profileUrl || gameLinks[key] || '';
+        });
         renderAvatar(profile.avatarData);
         renderLinks(profile.links);
         renderVibes(profile.vibes);
@@ -1610,6 +1672,31 @@
           chip.textContent = vibe;
           landingVibes.appendChild(chip);
         });
+
+        landingGameLinks.innerHTML = '';
+        const savedGameLinks = getSavedGameLinks();
+        GAME_LINKS.forEach(({ key, label }) => {
+          const profileLink = Array.isArray(profile.links)
+            ? profile.links.find((link) => link && String(link.label || '').toLowerCase() === label.toLowerCase())
+            : null;
+          const savedUrl = profileLink?.url || savedGameLinks[key] || '';
+          const url = normalizeGameUrl(typeof savedUrl === 'string' ? savedUrl : '');
+          if (!url) return;
+          const link = document.createElement('a');
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'seg-ghost inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold no-underline';
+          link.setAttribute('aria-label', `Open ${label} profile`);
+          const icon = document.createElement('span');
+          icon.className = 'inline-flex h-4 w-4 items-center justify-center';
+          icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.5 8h11a4.5 4.5 0 0 1 4.4 5.4l-.6 2.8a2.5 2.5 0 0 1-4.1 1.3L15.5 16h-7l-1.7 1.5a2.5 2.5 0 0 1-4.1-1.3l-.6-2.8A4.5 4.5 0 0 1 6.5 8Z"/><path stroke-linecap="round" d="M7 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg>';
+          const text = document.createElement('span');
+          text.textContent = label;
+          link.append(icon, text);
+          landingGameLinks.appendChild(link);
+        });
+        landingGameLinks.classList.toggle('hidden', !landingGameLinks.childElementCount);
 
         landingLinks.innerHTML = '';
         const visibleSocialPlatforms = new Set(['Facebook', 'TikTok', 'Instagram']);
@@ -1927,6 +2014,10 @@
             };
           })
           .filter((item) => item.url);
+        GAME_LINKS.forEach(({ key, label }) => {
+          const url = normalizeGameUrl(gameLinkInputs[key].value);
+          if (url) links.push({ label, url });
+        });
         const vibes = Array.from(document.querySelectorAll('#panel-vibes .vibe-chip'))
           .filter((chip) => chip.getAttribute('aria-pressed') === 'true')
           .map((chip) => chip.textContent.trim());
@@ -1967,6 +2058,13 @@
           spotifyEmbedUrl.focus();
           return;
         }
+        const invalidGameLink = Object.entries(gameLinkInputs)
+          .find(([, input]) => input.value.trim() && !normalizeGameUrl(input.value));
+        if (invalidGameLink) {
+          showToast('Invalid game profile link', 'Use a full http:// or https:// profile URL.', 'error');
+          invalidGameLink[1].focus();
+          return;
+        }
 
         profileUsername.value = username;
         saveProfileBtn.disabled = true;
@@ -1978,6 +2076,7 @@
             photos: payload.favoritePhotos,
             spotifyUrl: payload.spotifyEmbedUrl,
           }));
+          localStorage.setItem('aetheris_game_links', JSON.stringify(readGameLinks()));
           currentProfile = { ...(currentProfile || {}), ...payload };
           localStorage.setItem('aetheris_profile', JSON.stringify({
             user: currentUser || { username: payload.username },
@@ -1999,14 +2098,14 @@
           }, 1600);
         } catch (error) {
           saveText.textContent = 'Save changes';
-          if (error.code === 'network_error' || error.code === 'login_required') {
+          if (error.code === 'network_error' || error.code === 'login_required' || error.code === 'invalid_response' || (error.code === 'request_failed' && error.status === 404)) {
             fillProfileForm(
               currentUser || { username: sanitizeHandle(profileUsername.value) },
               currentProfile || buildProfilePayload()
             );
             loadLanding();
             saveText.textContent = 'Saved';
-            showToast('Saved locally', 'Favorites and profile changes are stored on this browser.', 'success');
+            showToast('Saved locally', 'Profile, favorites, and game links are stored on this browser.', 'success');
             setTimeout(() => { saveText.textContent = 'Save changes'; }, 1600);
           } else if (error.code === 'username_taken') {
             showToast('Username taken', 'Choose another username and save again.', 'error');
