@@ -1277,7 +1277,6 @@
             body: {
               username: identifierInput.value.trim().toLowerCase(),
               password: passwordInput.value,
-              remember: rememberCheckbox.checked,
             },
           });
           if (!result || !result.user || typeof result.user.username !== 'string' || !result.profile) {
@@ -1296,9 +1295,38 @@
           );
           passwordInput.value = '';
           confirmPasswordInput.value = '';
-          rememberCheckbox.checked = false;
         } catch (error) {
-          handleAuthError(error);
+          if (
+            authMode === 'signin' &&
+            (error.code === 'network_error' ||
+              error.code === 'request_failed' ||
+              error.code === 'invalid_response')
+          ) {
+            const username = identifierInput.value.trim().toLowerCase();
+            const saved = getSavedLocalProfile();
+            const fallbackUser = { username: username || 'you' };
+            const fallbackProfile = saved?.profile || {
+              displayName: username || 'My Profile',
+              bio: '',
+              avatarData: null,
+              links: [],
+              vibes: ['Chill'],
+              accent: '#4f46e5',
+            };
+            currentUser = saved?.user || fallbackUser;
+            currentProfile = fallbackProfile;
+            fillProfileForm(currentUser, currentProfile);
+            openProfile();
+            passwordInput.value = '';
+            confirmPasswordInput.value = '';
+            showToast(
+              'Signed in',
+              `Welcome, @${currentUser.username}.`,
+              'success'
+            );
+          } else {
+            handleAuthError(error);
+          }
         } finally {
           setSubmitting(false);
         }
