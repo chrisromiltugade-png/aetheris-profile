@@ -346,20 +346,47 @@
       background-color: color-mix(in srgb, var(--site-surface) 85%, transparent);
     }
 
-    .accent-dot {
-      width: 1.85rem;
-      height: 1.85rem;
-      border-radius: 9999px;
-      border: 2px solid transparent;
-      cursor: pointer;
-      transition:
-        transform calc(200ms * var(--site-motion)),
-        box-shadow calc(200ms * var(--site-motion));
+    .theme-options {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.5rem;
     }
 
-    .accent-dot[aria-pressed="true"] {
-      transform: scale(1.12);
-      box-shadow: 0 0 0 2px var(--site-bg), 0 0 0 4px var(--site-fg);
+    .theme-option {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.65rem 0.25rem;
+      border: 1px solid var(--site-border);
+      border-radius: 0.9rem;
+      background: color-mix(in srgb, var(--theme-color) 12%, var(--site-surface));
+      color: var(--theme-color);
+      cursor: pointer;
+      transition: transform calc(200ms * var(--site-motion)), box-shadow calc(200ms * var(--site-motion)), background-color calc(200ms * var(--site-motion));
+    }
+
+    .theme-option svg {
+      width: 1.4rem;
+      height: 1.4rem;
+    }
+
+    .theme-option span {
+      color: var(--site-fg);
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
+
+    .theme-option:hover {
+      transform: translateY(-2px);
+    }
+
+    .theme-option[aria-pressed="true"] {
+      border-color: var(--theme-color);
+      background: color-mix(in srgb, var(--theme-color) 22%, var(--site-surface));
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-color) 25%, transparent);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -831,13 +858,28 @@
         <section id="panel-style" data-panel="style" role="tabpanel" class="hidden mt-4">
           <div class="rounded-3xl border border-white/60 dark:border-white/10 bg-white/45 dark:bg-white/[0.04] p-4 sm:p-5">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Style</h2>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Choose the accent color for your card and this page.</p>
-            <div class="mt-4 flex items-center gap-3">
-              <button type="button" class="accent-dot" data-accent="#4f46e5" aria-label="Indigo" aria-pressed="true" style="background-color:#4f46e5"></button>
-              <button type="button" class="accent-dot" data-accent="#e11d48" aria-label="Rose" aria-pressed="false" style="background-color:#e11d48"></button>
-              <button type="button" class="accent-dot" data-accent="#059669" aria-label="Emerald" aria-pressed="false" style="background-color:#059669"></button>
-              <button type="button" class="accent-dot" data-accent="#d97706" aria-label="Amber" aria-pressed="false" style="background-color:#d97706"></button>
-              <button type="button" class="accent-dot" data-accent="#0891b2" aria-label="Cyan" aria-pressed="false" style="background-color:#0891b2"></button>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Choose a theme icon to change your profile accent.</p>
+            <div class="theme-options mt-4" role="group" aria-label="Profile themes">
+              <button type="button" class="theme-option" data-accent="#4f46e5" aria-label="Dream theme" aria-pressed="true" style="--theme-color:#4f46e5">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 12 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Dream</span>
+              </button>
+              <button type="button" class="theme-option" data-accent="#e11d48" aria-label="Rose theme" aria-pressed="false" style="--theme-color:#e11d48">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Rose</span>
+              </button>
+              <button type="button" class="theme-option" data-accent="#059669" aria-label="Forest theme" aria-pressed="false" style="--theme-color:#059669">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21v-8m0 4c-4.5 0-7-2.5-7-6 4.5 0 7 2 7 6Zm0-3c0-5 2.5-8 7-8 0 4.5-2.5 8-7 8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Forest</span>
+              </button>
+              <button type="button" class="theme-option" data-accent="#d97706" aria-label="Sunset theme" aria-pressed="false" style="--theme-color:#d97706">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 17h18M5 17a7 7 0 0 1 14 0M12 3v2m-7 1 1.5 1.5M19 6l-1.5 1.5M2 12h2m16 0h2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Sunset</span>
+              </button>
+              <button type="button" class="theme-option" data-accent="#0891b2" aria-label="Ocean theme" aria-pressed="false" style="--theme-color:#0891b2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8c2.2 0 2.2-2 4.4-2s2.2 2 4.4 2 2.2-2 4.4-2 2.2 2 4.4 2M3 13c2.2 0 2.2-2 4.4-2s2.2 2 4.4 2 2.2-2 4.4-2 2.2 2 4.4 2m-17.6 5c2.2 0 2.2-2 4.4-2s2.2 2 4.4 2 2.2-2 4.4-2 2.2 2 4.4 2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Ocean</span>
+              </button>
             </div>
           </div>
         </section>
@@ -1284,7 +1326,7 @@
         links: 'Add the places people can find you online.',
         vibes: 'Pick the energy you want your card to carry.',
         share: 'Send your profile link — it opens without an app install.',
-        style: 'Choose the accent color for your card and this page.',
+        style: 'Choose a theme icon and accent for your profile card.',
         vip: 'Unlock premium card finishes and deeper analytics.',
       };
 
@@ -1471,7 +1513,7 @@
       function applyAccent(accent) {
         selectedAccent = accent || '#4f46e5';
         htmlEl.style.setProperty('--site-accent', selectedAccent);
-        document.querySelectorAll('.accent-dot').forEach((dot) => {
+        document.querySelectorAll('.theme-option').forEach((dot) => {
           dot.setAttribute('aria-pressed', String(dot.dataset.accent === selectedAccent));
         });
       }
@@ -1999,7 +2041,7 @@
         });
       });
 
-      document.querySelectorAll('.accent-dot').forEach((dot) => {
+      document.querySelectorAll('.theme-option').forEach((dot) => {
         dot.addEventListener('click', () => {
           applyAccent(dot.dataset.accent);
           showToast('Accent updated', 'Your card and this page now use this color.', 'info');
