@@ -2325,7 +2325,12 @@
           }, 1600);
         } catch (error) {
           saveText.textContent = 'Save changes';
-          if (error.code === 'network_error' || error.code === 'login_required' || error.code === 'invalid_response' || (error.code === 'request_failed' && error.status === 404)) {
+          if (
+            error.code === 'network_error' ||
+            error.code === 'login_required' ||
+            error.code === 'invalid_response' ||
+            (error.code === 'request_failed' && (error.status === 404 || error.status === 405))
+          ) {
             fillProfileForm(
               currentUser || { username: sanitizeHandle(profileUsername.value) },
               currentProfile || buildProfilePayload()
