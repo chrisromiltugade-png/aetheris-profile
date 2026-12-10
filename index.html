@@ -1963,6 +1963,30 @@
         ) || null;
       }
 
+      function updateLocalAccountProfile(oldUsername, newUsername, profile) {
+        const accounts = getLocalAccounts();
+        const matchingIndex = accounts.findIndex((account) =>
+          account.username === oldUsername
+        );
+        if (matchingIndex >= 0) {
+          accounts[matchingIndex] = {
+            ...accounts[matchingIndex],
+            username: newUsername,
+            profile,
+          };
+        } else if (newUsername) {
+          const savedAccount = accounts.find((account) => account.username === newUsername);
+          if (savedAccount) {
+            savedAccount.profile = profile;
+          }
+        }
+        localStorage.setItem('aetheris_accounts', JSON.stringify(accounts));
+        localStorage.setItem('aetheris_profile', JSON.stringify({
+          user: { username: newUsername },
+          profile,
+        }));
+      }
+
       function getSharedProfile() {
         try {
           const params = new URLSearchParams(window.location.search);
@@ -2271,10 +2295,13 @@
           }));
           localStorage.setItem('aetheris_game_links', JSON.stringify(readGameLinks()));
           currentProfile = { ...(currentProfile || {}), ...payload };
+          const previousUsername = currentUser?.username || payload.username;
+          currentUser = { ...(currentUser || {}), username: payload.username };
           localStorage.setItem('aetheris_profile', JSON.stringify({
-            user: currentUser || { username: payload.username },
+            user: currentUser,
             profile: currentProfile,
           }));
+          updateLocalAccountProfile(previousUsername, payload.username, currentProfile);
           const result = await apiRequest('/api/profile', {
             method: 'PUT',
             body: payload,
@@ -2282,6 +2309,13 @@
           if (!result || !result.user || !result.profile) {
             throw Object.assign(new Error('invalid_response'), { code: 'invalid_response' });
           }
+          currentUser = result.user;
+          currentProfile = result.profile;
+          updateLocalAccountProfile(
+            payload.username,
+            result.user.username,
+            result.profile
+          );
           fillProfileForm(result.user, result.profile);
           loadLanding();
           saveText.textContent = 'Saved';
