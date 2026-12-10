@@ -1597,6 +1597,49 @@
         };
       }
 
+      function encodeSharedProfile() {
+        const shared = buildPublicSharePayload();
+        const compactProfile = {
+          ...shared.profile,
+          displayName: String(shared.profile.displayName || '').slice(0, 80),
+          bio: String(shared.profile.bio || '').slice(0, 140),
+          links: Array.isArray(shared.profile.links)
+            ? shared.profile.links.slice(0, 8).map((link) => ({
+                label: String(link.label || '').slice(0, 30),
+                url: String(link.url || '').slice(0, 300),
+              }))
+            : [],
+          vibes: Array.isArray(shared.profile.vibes)
+            ? shared.profile.vibes.slice(0, 6).map((vibe) => String(vibe).slice(0, 30))
+            : [],
+        };
+        delete compactProfile.avatarData;
+        delete compactProfile.favoritePhotos;
+        delete compactProfile.spotifyEmbedUrl;
+        const json = JSON.stringify({
+          user: { username: String(shared.user.username || '').slice(0, 24) },
+          profile: compactProfile,
+        });
+        const bytes = new TextEncoder().encode(json);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 8192) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        }
+        return btoa(binary)
+          .replace(/\+/g, '-')
+          .replace(/\//g, '_')
+          .replace(/=+$/g, '');
+      }
+
+      function decodeSharedProfile(encoded) {
+        const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+        const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+        const binary = atob(padded);
+        const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+        const shared = JSON.parse(new TextDecoder().decode(bytes));
+        return shared?.user && shared?.profile ? shared : null;
+      }
+
       function updateShareLink() {
         const url = new URL(window.location.href);
         url.search = '';
@@ -1608,9 +1651,13 @@
 
       function updateProfileQr() {
         updateShareLink();
-        const url = shareLinkInput.value;
-        profileQrUrl.href = url;
-        profileQrUrl.textContent = url;
+        const url = new URL(window.location.href);
+        url.search = '';
+        url.hash = '';
+        url.searchParams.set('view', 'public');
+        url.searchParams.set('q', encodeSharedProfile());
+        profileQrUrl.href = url.toString();
+        profileQrUrl.textContent = url.toString();
         profileQrContainer.replaceChildren();
 
         if (typeof window.QRCode !== 'function') {
@@ -2043,9 +2090,13 @@
       function getSharedProfile() {
         try {
           const params = new URLSearchParams(window.location.search);
-          const encoded = params.get('p');
+          const encoded = params.get('q');
           if (encoded) {
-            const shared = JSON.parse(encoded);
+            return decodeSharedProfile(encoded);
+          }
+          const legacyEncoded = params.get('p');
+          if (legacyEncoded) {
+            const shared = JSON.parse(legacyEncoded);
             return shared && shared.user && shared.profile ? shared : null;
           }
           const username = sanitizeHandle(params.get('u') || '');
