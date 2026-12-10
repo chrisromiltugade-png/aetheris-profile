@@ -915,6 +915,32 @@
                 <span>Ocean</span>
               </button>
             </div>
+            <div class="mt-5 border-t border-white/50 dark:border-white/10 pt-5">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Customize theme</h3>
+              <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <label for="custom-accent" class="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Accent color
+                  <input id="custom-accent" type="color" value="#4f46e5" class="mt-2 h-10 w-full cursor-pointer rounded-xl border border-white/70 bg-white/50 p-1 dark:border-white/15 dark:bg-white/[0.06]" />
+                </label>
+                <label for="theme-radius" class="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Card roundness
+                  <input id="theme-radius" type="range" min="12" max="36" step="1" value="24" class="mt-3 w-full accent-indigo-600" />
+                </label>
+                <label for="theme-spacing" class="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Spacing
+                  <input id="theme-spacing" type="range" min="0.8" max="1.2" step="0.05" value="1" class="mt-3 w-full accent-indigo-600" />
+                </label>
+                <label for="theme-type" class="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Typography size
+                  <input id="theme-type" type="range" min="0.85" max="1.15" step="0.05" value="1" class="mt-3 w-full accent-indigo-600" />
+                </label>
+                <label for="theme-motion" class="text-xs font-medium text-slate-600 dark:text-slate-300 sm:col-span-2">
+                  Animation speed
+                  <input id="theme-motion" type="range" min="0" max="1.5" step="0.1" value="1" class="mt-3 w-full accent-indigo-600" />
+                </label>
+              </div>
+              <button id="reset-theme-btn" type="button" class="seg-ghost mt-4 w-full py-2.5 text-xs font-semibold cursor-pointer">Reset theme</button>
+            </div>
           </div>
         </section>
 
@@ -1000,6 +1026,7 @@
       let currentUser = null;
       let currentProfile = null;
       let selectedAccent = '#4f46e5';
+      let selectedTheme = { radius: 24, spacing: 1, type: 1, motion: 1 };
 
       async function apiRequest(path, options = {}) {
         const init = {
@@ -1532,6 +1559,12 @@
       const addLinkBtn = document.getElementById('add-link-btn');
       const linkRows = document.getElementById('link-rows');
       const linkRowTemplate = document.getElementById('link-row-template');
+      const customAccentInput = document.getElementById('custom-accent');
+      const themeRadiusInput = document.getElementById('theme-radius');
+      const themeSpacingInput = document.getElementById('theme-spacing');
+      const themeTypeInput = document.getElementById('theme-type');
+      const themeMotionInput = document.getElementById('theme-motion');
+      const resetThemeBtn = document.getElementById('reset-theme-btn');
 
       const sanitizeHandle = (value) =>
         (value || '')
@@ -1708,9 +1741,27 @@
       function applyAccent(accent) {
         selectedAccent = accent || '#4f46e5';
         htmlEl.style.setProperty('--site-accent', selectedAccent);
+        if (customAccentInput) customAccentInput.value = selectedAccent;
         document.querySelectorAll('.theme-option').forEach((dot) => {
           dot.setAttribute('aria-pressed', String(dot.dataset.accent === selectedAccent));
         });
+      }
+
+      function applyTheme(theme = {}) {
+        selectedTheme = {
+          radius: Number(theme.radius ?? 24),
+          spacing: Number(theme.spacing ?? 1),
+          type: Number(theme.type ?? 1),
+          motion: Number(theme.motion ?? 1),
+        };
+        htmlEl.style.setProperty('--site-radius', `${selectedTheme.radius}px`);
+        htmlEl.style.setProperty('--site-space', selectedTheme.spacing);
+        htmlEl.style.setProperty('--site-type', selectedTheme.type);
+        htmlEl.style.setProperty('--site-motion', selectedTheme.motion);
+        if (themeRadiusInput) themeRadiusInput.value = selectedTheme.radius;
+        if (themeSpacingInput) themeSpacingInput.value = selectedTheme.spacing;
+        if (themeTypeInput) themeTypeInput.value = selectedTheme.type;
+        if (themeMotionInput) themeMotionInput.value = selectedTheme.motion;
       }
 
       // Populate the Edit profile form with the profile stored on this account.
@@ -1740,6 +1791,7 @@
         spotifyEmbedUrl.value = favorites?.spotifyUrl || '';
         renderFavoritePhotos();
         applyAccent(profile.accent);
+        applyTheme(profile.theme);
         updateShareLink();
         updateAvatarFallback();
       }
@@ -1897,6 +1949,7 @@
         landingFavorites.classList.toggle('hidden', landingFavorites.childElementCount === 0);
 
         applyAccent(profile.accent);
+        applyTheme(profile.theme);
         landingContent.classList.remove('hidden');
         landingEmpty.classList.add('hidden');
       }
@@ -2247,6 +2300,7 @@
           links,
           vibes,
           accent: selectedAccent,
+          theme: { ...selectedTheme },
           favoritePhotos,
           spotifyEmbedUrl: normalizeSpotifyUrl(spotifyEmbedUrl.value),
         };
@@ -2413,6 +2467,27 @@
           applyAccent(dot.dataset.accent);
           showToast('Accent updated', 'Your card and this page now use this color.', 'info');
         });
+      });
+
+      customAccentInput?.addEventListener('input', () => {
+        applyAccent(customAccentInput.value);
+      });
+      themeRadiusInput?.addEventListener('input', () => {
+        applyTheme({ ...selectedTheme, radius: Number(themeRadiusInput.value) });
+      });
+      themeSpacingInput?.addEventListener('input', () => {
+        applyTheme({ ...selectedTheme, spacing: Number(themeSpacingInput.value) });
+      });
+      themeTypeInput?.addEventListener('input', () => {
+        applyTheme({ ...selectedTheme, type: Number(themeTypeInput.value) });
+      });
+      themeMotionInput?.addEventListener('input', () => {
+        applyTheme({ ...selectedTheme, motion: Number(themeMotionInput.value) });
+      });
+      resetThemeBtn?.addEventListener('click', () => {
+        applyAccent('#4f46e5');
+        applyTheme({ radius: 24, spacing: 1, type: 1, motion: 1 });
+        showToast('Theme reset', 'The default Aetheris theme was restored.', 'info');
       });
 
       document.getElementById('vip-btn').addEventListener('click', () => {
