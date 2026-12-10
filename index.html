@@ -860,7 +860,7 @@
             <div class="mt-5 border-t border-white/50 dark:border-white/10 pt-5 text-center">
               <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Read-only profile QR</h3>
               <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Scan to open your profile without edit controls.</p>
-              <div id="profile-qrcode" role="img" aria-label="QR code for the read-only profile" class="mx-auto mt-4 flex min-h-48 w-48 items-center justify-center rounded-xl bg-white p-3"></div>
+              <div id="profile-qrcode" role="img" aria-label="QR code for the read-only profile" class="mx-auto mt-4 flex aspect-square w-full max-w-[320px] items-center justify-center rounded-xl bg-white p-3"></div>
               <p id="profile-qr-status" class="mt-2 text-xs text-slate-500 dark:text-slate-400" role="status"></p>
               <a id="profile-qr-url" class="mt-2 block break-all text-xs text-indigo-600 underline dark:text-indigo-300" target="_blank" rel="noopener noreferrer"></a>
               <button id="download-profile-qr" type="button" class="seg-ghost mt-3 px-3.5 py-2 text-xs font-semibold cursor-pointer">Download QR</button>
@@ -1599,26 +1599,22 @@
 
       function encodeSharedProfile() {
         const shared = buildPublicSharePayload();
-        const compactProfile = {
-          ...shared.profile,
-          displayName: String(shared.profile.displayName || '').slice(0, 80),
-          bio: String(shared.profile.bio || '').slice(0, 140),
-          links: Array.isArray(shared.profile.links)
-            ? shared.profile.links.slice(0, 8).map((link) => ({
-                label: String(link.label || '').slice(0, 30),
-                url: String(link.url || '').slice(0, 300),
-              }))
-            : [],
-          vibes: Array.isArray(shared.profile.vibes)
-            ? shared.profile.vibes.slice(0, 6).map((vibe) => String(vibe).slice(0, 30))
-            : [],
-        };
-        delete compactProfile.avatarData;
-        delete compactProfile.favoritePhotos;
-        delete compactProfile.spotifyEmbedUrl;
+        const theme = shared.profile.theme || {};
         const json = JSON.stringify({
-          user: { username: String(shared.user.username || '').slice(0, 24) },
-          profile: compactProfile,
+          u: String(shared.user.username || '').slice(0, 24),
+          n: String(shared.profile.displayName || '').slice(0, 80),
+          b: String(shared.profile.bio || '').slice(0, 140),
+          l: Array.isArray(shared.profile.links)
+            ? shared.profile.links.slice(0, 5).map((link) => [
+                String(link.label || '').slice(0, 20),
+                String(link.url || '').slice(0, 180),
+              ])
+            : [],
+          v: Array.isArray(shared.profile.vibes)
+            ? shared.profile.vibes.slice(0, 6).map((vibe) => String(vibe).slice(0, 20))
+            : [],
+          a: String(shared.profile.accent || '#4f46e5').slice(0, 7),
+          t: [Number(theme.radius ?? 24), Number(theme.spacing ?? 1), Number(theme.type ?? 1), Number(theme.motion ?? 1)],
         });
         const bytes = new TextEncoder().encode(json);
         let binary = '';
@@ -1637,6 +1633,23 @@
         const binary = atob(padded);
         const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
         const shared = JSON.parse(new TextDecoder().decode(bytes));
+        if (shared && shared.u && (shared.n !== undefined || shared.b !== undefined)) {
+          return {
+            user: { username: shared.u },
+            profile: {
+              displayName: shared.n || shared.u,
+              bio: shared.b || '',
+              links: Array.isArray(shared.l)
+                ? shared.l.map((link) => ({ label: link[0] || 'Link', url: link[1] || '' }))
+                : [],
+              vibes: Array.isArray(shared.v) ? shared.v : ['Chill'],
+              accent: shared.a || '#4f46e5',
+              theme: Array.isArray(shared.t)
+                ? { radius: shared.t[0], spacing: shared.t[1], type: shared.t[2], motion: shared.t[3] }
+                : undefined,
+            },
+          };
+        }
         return shared?.user && shared?.profile ? shared : null;
       }
 
@@ -1668,11 +1681,11 @@
 
         new window.QRCode(profileQrContainer, {
           text: url.toString(),
-          width: 192,
-          height: 192,
+          width: 300,
+          height: 300,
           colorDark: '#111827',
           colorLight: '#ffffff',
-          correctLevel: window.QRCode.CorrectLevel.M,
+          correctLevel: window.QRCode.CorrectLevel.L,
         });
         profileQrStatus.textContent = 'Scan to view this profile without edit controls.';
         downloadProfileQrBtn.disabled = false;
